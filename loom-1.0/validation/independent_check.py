@@ -42,11 +42,11 @@ check("Row effects (excl. row variables) in the nine", used <= NINE, str(used - 
 
 cites = set(int(n) for t in (spec, syntax) for n in re.findall(r"\[D-(\d+)\]", t))
 entries = set(int(n) for n in re.findall(r"^## D-(\d+):", dec, re.M))
-check("Decision log covers D-0..D-57 (58 entries)", entries == set(range(58)), "n=%d min=%d max=%d" % (len(entries), min(entries), max(entries)))
+check("Decision log covers D-0..D-65 (66 entries; D-58..D-65 ratified by the 1.1 plan)", entries == set(range(66)), "n=%d min=%d max=%d" % (len(entries), min(entries), max(entries)))
 check("All cited anchors resolve", cites <= entries, str(sorted(cites - entries)))
 closed = len(re.findall(r"^Status: CLOSED", dec, re.M)); open_ = len(re.findall(r"^Status: OPEN", dec, re.M))
-check("50 CLOSED / 8 OPEN decisions", (closed, open_) == (50, 8), "closed=%d open=%d" % (closed, open_))
-check("Every entry has a Rejected alternative", len(re.findall(r"^Rejected:", dec, re.M)) == 58, str(len(re.findall(r"^Rejected:", dec, re.M))))
+check("58 CLOSED / 8 OPEN decisions", (closed, open_) == (58, 8), "closed=%d open=%d" % (closed, open_))
+check("Every entry has a Rejected alternative", len(re.findall(r"^Rejected:", dec, re.M)) == 66, str(len(re.findall(r"^Rejected:", dec, re.M))))
 check("F1 fixed: registry counts 9 (header skipped by lint)", "9 registered conversions" in open("evidence/gate-all.txt").read())
 check("F2 fixed: def_body has no dangling |", not re.search(r'def_body\s*:=.*\|\s*$', syntax, re.M))
 check("F3 fixed: gate-parse generator committed", __import__("subprocess").run(["python3","tools/loomparse.py","--gate"],capture_output=True,text=True).stdout == open("evidence/gate-parse.txt").read())
@@ -96,3 +96,4 @@ defsyms = set(re.findall(r"^(\w+)\s*=", syntax, re.M)) | {"'" + c for c in ""}
 # lighter: nonterminals referenced in <angle>? check format first later if needed
 print()
 print("ALL-INDEPENDENT-CHECKS:", "PASS" if ok else "FAIL")
+sys.exit(0 if ok else 1)

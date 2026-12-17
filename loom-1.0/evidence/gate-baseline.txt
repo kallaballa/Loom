@@ -1,0 +1,41 @@
+loom-lint 1.0 (validated gate set)
+root: baseline
+rule=anchors verdict=PASS detail="37 anchors resolve; 20 uncited entr(ies): D-1,D-32,D-34,D-35,D-36,D-37,D-38,D-39,D-40,D-45,D-47,D-48,D-49,D-50,D-51,D-52,D-53,D-54,D-55,D-56"
+rule=atomicity verdict=PASS detail="the pinned sentence appears verbatim"
+rule=caps verdict=PASS detail="capability list and cap sections are a bijection (8)"
+rule=decisions verdict=PASS detail="57 entries, 49 CLOSED, 8 OPEN"
+rule=effects verdict=FAIL detail="closed set of 4; every row effect in it"
+    loom-1.0-spec.md fence 15  effect 'native' used in a row and absent from the closed set of §6.10
+    loom-1.0-spec.md fence 16  effect 'io' used in a row and absent from the closed set of §6.10
+    loom-1.0-spec.md fence 2  effect 'net' used in a row and absent from the closed set of §6.10
+    loom-1.0-syntax.md fence 8  effect 'yield' used in a row and absent from the closed set of §6.10
+    §6.10  effect table carries 4 effects, expected 9 (['emit', 'fail', 'alloc', 'async'])
+rule=grammar verdict=FAIL detail="0 productions; 41/41 loom fences parse; elisions accepted"
+    loom-1.0-syntax.md §grammar  declaration production 'class' missing
+    loom-1.0-syntax.md §grammar  declaration production 'def' missing
+    loom-1.0-syntax.md §grammar  declaration production 'enum' missing
+    loom-1.0-syntax.md §grammar  declaration production 'instance' missing
+    loom-1.0-syntax.md §grammar  declaration production 'slot' missing
+    loom-1.0-syntax.md §grammar  declaration production 'struct' missing
+    loom-1.0-syntax.md §grammar  declaration production 'use' missing
+    loom-1.0-syntax.md §grammar  malformed EBNF: duplicate EBNF production: field
+rule=keywords verdict=FAIL detail="34 keywords, sorted, unique, all exercised"
+    loom-1.0-syntax.md §keywords  the line and the reference parser disagree (missing: io,native; extra: none)
+rule=lattice verdict=PASS detail="5 levels; truth-table cells closed"
+rule=naming verdict=PASS detail="title pinned; 0 placeholder hit(s)"
+rule=oneword verdict=FAIL detail="the retired name appears only in its own retirement sentence"
+    loom-1.0-spec.md:626  the retired word 'typeclass' (D-22)
+    loom-1.0-spec.md:705  the retired word 'typeclass' (D-22)
+    loom-1.0-syntax.md:21  the retired word 'typeclass' (D-22)
+rule=sections verdict=FAIL detail="section numbers unique; no empty section"
+    spec:394  duplicate section number '2.9' (first at line 356)
+    spec:746  section '6.11 What this section is not' is empty
+rule=status verdict=FAIL detail="sections 1-8 marked against the five-marker legend"
+    loom-1.0-spec.md §1  no status marker on the section heading
+rule=tiers verdict=PASS detail="9 rungs, G0 everywhere, monotone gate sets"
+rule=totality verdict=PASS detail="every stage-0 definition conforms to the D-51 discipline"
+rule=touchpoints verdict=PASS detail="44 rows, closed tokens, shell cells with owner and cap"
+rule=conversions verdict=FAIL detail="registry evidence/conversions.tsv not found"
+    evidence/conversions.tsv  the registry is absent
+summary: rules=16 pass=9 fail=7 skip=0
+exit 1

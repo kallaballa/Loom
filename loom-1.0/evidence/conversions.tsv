@@ -1,0 +1,10 @@
+conversion	owner	crosses	notes
+socket	kernel-tcp	the network capability default	touchpoint rows 40-41; shell cell cap=socket
+http_open	http-daemon	the network capability default	touchpoint row 42; shell cell cap=http_open
+tls_handshake	tls-lib	the network capability default	touchpoint row 43; compile-time re-lend (D-35, OPEN)
+ssh_exec	ssh-client	the network capability default	touchpoint row 44; compile-time re-lend (D-35, OPEN)
+Fin.wrap	the bounds checker	the array-bounds default	safety escape; returns Option(Fin(n)); D-7
+relaxed	the memory model	the sequentially-consistent atomic default	safety escape; the one named opt-out; D-8
+dyn	the elaborator	the code-bloat default	safety escape; the single existential/dynamic-dispatch construct; D-26
+Int.add_wrapping	the Int law	the overflow default	safety escape; one of the wrapping family of three spellings; D-49
+hash::struct	the hash capability	the structural-hash default	named conversion; a reflex (spec 2.9)

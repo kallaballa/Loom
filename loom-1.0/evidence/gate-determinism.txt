@@ -1,0 +1,15 @@
+loom-determinism: the gate set, the builds and the parser are pure functions of their inputs
+
+lint run 1 sha256: e0cc924b273e88f66c43cba699f00920d3abe1544b98b0e4d11d8e12b76678c3
+lint run 2 sha256: e0cc924b273e88f66c43cba699f00920d3abe1544b98b0e4d11d8e12b76678c3
+lint run 3 sha256: e0cc924b273e88f66c43cba699f00920d3abe1544b98b0e4d11d8e12b76678c3
+three lint runs byte-identical: True
+
+build_spec.py: before=0f03c4617dc0514a... after=0f03c4617dc0514a... identical=True
+build_syntax.py: before=d620fce51a107ec2... after=d620fce51a107ec2... identical=True
+
+grammar gate run 1 sha256: 9bdae1a04abe7c466bf2512792827045d8e512df7f464ba5f01bf7ff4aee5e65
+grammar gate run 2 sha256: 9bdae1a04abe7c466bf2512792827045d8e512df7f464ba5f01bf7ff4aee5e65
+two grammar runs byte-identical: True
+
+exit 0

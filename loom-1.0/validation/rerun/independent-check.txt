@@ -1,0 +1,25 @@
+Keywords count == 36                                       PASS 36
+Keywords sorted & unique                                   PASS 
+Keywords == parser KEYWORDS                                PASS set()
+All 36 keywords exercised in loom fences                   PASS []
+§6.10 table has exactly the nine effects                   PASS set()
+Row effects (excl. row variables) in the nine              PASS set()
+Decision log covers D-0..D-56 (57 entries)                 PASS n=57 min=0 max=56
+All cited anchors resolve                                  PASS []
+49 CLOSED / 8 OPEN decisions                               PASS closed=49 open=8
+Every entry has a Rejected alternative                     PASS 57
+Subsection numbers unique in spec                          PASS []
+§1–§8 each one legend marker                               PASS {'1': 'NORMATIVE', '2': 'RATIFIED', '3': 'RATIFIED', '4': 'RATIFIED', '5': 'NORMATIVE', '6': 'RATIFIED', '7': 'RATIFIED', '8': 'NORMATIVE'}
+Registry: 9 conversions, 4 safety escapes                  PASS {'Int.add_wrapping', 'relaxed', 'dyn', 'Fin.wrap'}
+Every shell cap registered                                 PASS set()
+Touchpoint table has 44 rows                               PASS 44
+make_adder{n : Int} present (E10 repair, D-55)             PASS 
+Syntax doc has 14 examples (E1-E14)                        PASS 14
+Baseline EBNF defines `field` twice (claimed defect)       PASS 2
+Validated EBNF defines `field` once                        PASS 
+§6.14 (Int law) and §6.15 (Send/Sync) present              PASS 
+§7 is [RATIFIED] (D-48)                                    PASS 
+Retired word 'typeclass' appears <= retirement contexts    PASS 1
+EBNF 92 productions (grammar v2 claim)                     PASS 92
+
+ALL-INDEPENDENT-CHECKS: PASS

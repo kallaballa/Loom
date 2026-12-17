@@ -132,6 +132,9 @@ def main():
         set(expanded) <= set(ids),
     )
 
+    def _rootless(text):
+        return re.sub(r"^root: .*$", "root: <root>", text, flags=re.M)
+
     def fresh(args):
         p = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True, text=True)
         return p.returncode, p.stdout
@@ -139,7 +142,10 @@ def main():
     rc, lint_out = fresh(["tools/planlint.py"])
     check("a fresh planlint run is green (exit 0)", rc == 0)
     committed = (EVIDENCE / "gate-all.txt").read_text(encoding="utf-8")
-    check("the committed gate-all.txt is reproduced byte-for-byte", committed == lint_out)
+    check(
+        "the committed gate-all.txt is reproduced byte-for-byte modulo the root line",
+        _rootless(committed) == _rootless(lint_out),
+    )
 
     rc, falsify_out = fresh(["tools/plan_falsify.py"])
     check("a fresh plan_falsify run is green (exit 0)", rc == 0)

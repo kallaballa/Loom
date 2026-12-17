@@ -1,0 +1,14 @@
+loom-m1plan-determinism: the M1 plan gate set, deterministically reproduced
+
+m1planlint sha256: 9a39a655d82d3b67f961208b9f448c17286d936fb39d99cbbd4dcffad2994fd1
+m1plan_falsify sha256: abd7a06df0445eb02a0095ef2edeb4aa970ad56e0025a448b2a6cdcf7b3c8364
+
+OK   m1planlint runs 1..3 identical (cwd=project)
+OK   m1planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m1-gate-all.txt reproduced by a fresh run
+OK   m1plan_falsify runs 1..2 identical
+OK   committed m1-falsifiers.txt reproduced by a fresh run
+OK   m1 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m1-manifest.txt, 10 files
+
+manifest: 10 files hash-pinned in evidence/plan/m1-manifest.txt
+summary: checks=6 pass=6 fail=0

@@ -9,6 +9,7 @@ refuses to pass if the committed manifest differs from the regenerated one.
 Writes evidence/plan/gate-determinism.txt. Exits 1 on any mismatch.
 """
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -63,8 +64,9 @@ def main():
           "outputs differ only by the embedded root path")
 
     committed = (EVIDENCE / "gate-all.txt").read_text(encoding="utf-8")
-    check("committed gate-all.txt reproduced by a fresh run",
-          committed == in_project)
+    check("committed gate-all.txt reproduced by a fresh run, modulo the root line",
+          re.sub(r"^root: .*$", "root: <root>", committed, flags=re.M)
+          == re.sub(r"^root: .*$", "root: <root>", in_project, flags=re.M))
 
     falsify_args = [str(TOOLS / "plan_falsify.py")]
     falsify_out = run(falsify_args, PROJECT)

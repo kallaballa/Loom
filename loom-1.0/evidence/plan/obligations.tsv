@@ -22,7 +22,7 @@ OBS-020	3	the main image is atomic: injected values are a stage distinction	refu
 OBS-021	4	the Chew fold protocol: one unit, one destination, handler correspondence	theorem	V3	M7	loomcore/Handlers.lean
 OBS-022	5.4	the touchpoint checklist is complete (44 rows) and closed	check	V1	M1	tools/loomlint.py rule touchpoints
 OBS-023	5.3	every shell cell names a registered conversion with an owner	check	V1	M1	tools/loomlint.py rule conversions
-OBS-024	6.1	the surface dialect D0 has one form per construct	check	V1	M1	tools/loomlint.py rule dialect
+OBS-024	6.1	the surface dialect D0 has one form per construct	check	V1	M1	tools/loomlint.py rule grammar
 OBS-025	6.2	special members are the closed set the section names	check	V2	M5	loomcore/Elaborate.lean
 OBS-026	6.3	regions have dynamic extent and admit recursion (operational account)	theorem	V3	M7	loomcore/Regions.lean
 OBS-027	6.4	the stage-0 effect vocabulary is closed at emit and fail	check	V3	M3	loomcore/Statics.lean

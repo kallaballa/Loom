@@ -1,0 +1,5 @@
+int: width target-fact width-choice none overflow fail-Overflow overflow-kind row-fact-not-panic stage0-overflow decided-at-G0 unsigned-story none
+wrapping: operators none surface add_wrapping-sub_wrapping-mul_wrapping spelling visible-typed-call registration conversions-registry
+sendsync: kind ordinary-classes level B check typechecker-against-signature gate none region not-a-thread-boundary
+checker: artifact Statics-executed deterministic yes fence-corpus green mutation-corpus red refusal-corpus red
+boundary: initializers M8 safety-escapes four

@@ -1,0 +1,11 @@
+loomlint-m6plan: the Loom 1.1 M6 plan gate set
+root: /workspace/github__kallaballa__Loom/loom-1.0
+
+[PASS] m6_anchors     3 obligations, 12 micro-goals, 2 exit clauses; all anchors resolve; the divergence pinned empty; 3 corpus laws pinned to the mirror
+[PASS] m6_goals       12 micro-goal rows well-formed, ids contiguous
+[PASS] m6_mutations   6 committed mutations, one per rule
+[PASS] m6_ordering    every red and green locator resolves; reds are committed evidence
+[PASS] m6_scope       5 commitments discharged, 22 pinned files reached
+[PASS] m6_witness     3 discharged rows audited; goal evidence, corpus, model and the M1/M2/M3/M4 records verified live
+
+summary: rules=6 pass=6 fail=0

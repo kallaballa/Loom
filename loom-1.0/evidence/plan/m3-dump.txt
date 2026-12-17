@@ -1,0 +1,21 @@
+effects: emit fail alloc async net io native gpu yield
+effect: emit stage G0 arity 0 legal stage-0-function row emit
+effect: fail stage G0 G1 arity 1 legal row-declaring-function row fail(E)
+effect: alloc stage G1 arity 0 legal run-time-function row alloc
+effect: async stage G1 arity 0 legal run-time-function row async
+effect: net stage G1 arity 0 legal run-time-function row net
+effect: io stage G1 arity 0 legal run-time-function row io
+effect: native stage G1 arity 0 legal run-time-function row native
+effect: gpu stage G1 arity 0 legal run-time-function row gpu
+effect: yield stage G1 arity 1 legal row-declaring-function row yield(T)
+stage0: emit fail
+let: emit fail
+dependence: type-on-G0-only
+fin: boundary Fin.wrap literal stage-0 bound fixed-by-use-type
+ident: Name declared Infix elaborates disjoint yes declaration none
+purity: no-row pure enforcement checked omitted refused
+runtime: scheduler allocator param 1 returns 1 row no stage0 no
+conv: free to_result named ok implicit none
+g2: no
+stage2: no
+core: staged-families row ordered List Effect

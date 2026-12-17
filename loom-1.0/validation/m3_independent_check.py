@@ -406,8 +406,11 @@ def main():
     check("a fresh m3plan_falsify run is green (exit 0)", rc == 0)
     check("the committed m3-falsifiers.txt is reproduced byte-for-byte (read before the run)",
           committed_f == falsify_out)
-    check("the falsifier suite reports 7 mutations, all red",
-          "mutations=7 red_observed=7" in falsify_out)
+    green_n = len([g for g in goals if g[6] == "green"])
+    check("the falsifier suite reports the derived count of mutations, all red and surgical",
+          ("mutations=%d red_observed=%d not_observed=0 locality_exact=%d locality_violations=0"
+           % (6 + green_n, 6 + green_n, 6 + green_n)) in falsify_out
+          and all("locality=EXACT" in l for l in committed_f.splitlines() if "RED-OBSERVED" in l))
 
     committed_g = (EVIDENCE / "m3-goals.txt").read_text(encoding="utf-8")
     rc, goals_out = fresh(["tools/m3goals.py", str(ROOT)])
@@ -425,8 +428,48 @@ def main():
     check("the committed m3-drill.txt is reproduced byte-for-byte (read before the run)",
           committed_d == drill_out)
     check("the drill accepts the correct flip and refuses all eight deviations",
-          "drill=d01-correct-flip result=PASS" in drill_out
+          "drill=d01-correct-flip result=PASS red_rules=0" in drill_out
           and "summary: drills=9 pass=9 fail=0" in drill_out)
+    drill_ids = [l.split()[0] for l in drill_out.splitlines() if l.startswith("drill=")]
+    check("the drill record names the nine committed scenarios in order",
+          drill_ids == ["drill=" + d for d in (
+              "d01-correct-flip", "d02-green-without-falsifier", "d03-green-keeping-goal-red",
+              "d04-red-with-premature-falsifier", "d05-red-without-goal-red", "d06-green-without-goal-green",
+              "d07-stale-goal-evidence", "d08-silent-green", "d09-tampered-goal-evidence")])
+    committed_u = (EVIDENCE / "m3-dump.txt").read_text(encoding="utf-8")
+    rc, dump_out = fresh(["tools/m3model.py", "--dump"])
+    check("a fresh m3model dump run is green and the committed m3-dump.txt is reproduced byte-for-byte",
+          rc == 0 and committed_u == dump_out)
+    d2 = _d(rows)
+    eff = d2.get("effect", {})
+    expected_dump = "\n".join([
+        "effects: %s" % eff.get("id", ""),
+        *[("effect: %s %s" % (n, eff.get(n, ""))) for n in NINE],
+        "stage0: %s" % d2.get("stage0", {}).get("id", ""),
+        "let: %s" % d2.get("let", {}).get("stage0-effects", ""),
+        "dependence: %s" % d2.get("dependence", {}).get("rule", ""),
+        "fin: boundary %s literal %s bound %s" % (
+            d2.get("fin", {}).get("checked-boundary", ""), d2.get("fin", {}).get("literal", ""),
+            d2.get("fin", {}).get("bound", "")),
+        "ident: Name %s Infix %s disjoint %s declaration %s" % (
+            d2.get("ident", {}).get("Name", ""), d2.get("ident", {}).get("Infix", ""),
+            d2.get("ident", {}).get("disjoint", ""), d2.get("ident", {}).get("Infix-declaration", "")),
+        "purity: no-row %s enforcement %s omitted %s" % (
+            d2.get("purity", {}).get("no-row", ""), d2.get("purity", {}).get("enforcement", ""),
+            d2.get("purity", {}).get("omitted-effect", "")),
+        "runtime: %s %s %s stage0 %s" % (
+            (d2.get("runtime", {}).get("id", "") or "").split()[0],
+            (d2.get("runtime", {}).get("id", "") or "").split()[-1],
+            d2.get("runtime", {}).get("scheduler", ""), d2.get("runtime", {}).get("stage0", "")),
+        "conv: free %s named %s implicit %s" % (
+            d2.get("conv", {}).get("free", ""), d2.get("conv", {}).get("named", ""),
+            d2.get("conv", {}).get("implicit-coercion", "")),
+        "g2: %s" % d2.get("g2", {}).get("exists", ""),
+        "stage2: %s" % d2.get("stage2", {}).get("value", ""),
+        "core: %s row %s" % (d2.get("core", {}).get("syntax", ""), d2.get("core", {}).get("row", "")),
+    ]) + "\n"
+    check("the committed dump rendering is re-derived from the model independently",
+          committed_u == expected_dump)
 
     rc, det_out = fresh(["tools/m3plan_determinism.py"])
     check("the m3 determinism harness is green (exit 0)", rc == 0)
@@ -434,7 +477,7 @@ def main():
 
     # --- the manifests verify ---------------------------------------------
     for name, rel, count in (
-        ("m3", "evidence/plan/m3-manifest.txt", 29),
+        ("m3", "evidence/plan/m3-manifest.txt", 30),
         ("m2", "evidence/plan/m2-manifest.txt", 28),
         ("m1", "evidence/plan/m1-manifest.txt", 10),
         ("plan", "evidence/plan/manifest.txt", 11),

@@ -39,6 +39,16 @@ CORPUS_TSV = [
 ]
 
 
+def _foreign_lint_verdicts(root, rules):
+    """Run the lint of a copied root without importing it into this process."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("m3planlint_foreign", root / "tools/m3planlint.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.run_rules(root, rules)
+
+
 def register_states():
     states = {}
     text = (ROOT / "evidence/plan/m3-microgoals.tsv").read_text(encoding="utf-8")
@@ -296,6 +306,65 @@ class M3RedArms(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("NOT-OBSERVED", out)
 
+    def test_a_tampered_corpus_evidence_file_reddens_the_witness(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m3-corpus.txt"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("law=", "lex=", 1),
+                encoding="utf-8",
+            )
+            verdicts = _foreign_lint_verdicts(root, {"m3_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+
+    def test_a_tampered_falsifier_evidence_file_reddens_the_witness(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m3-falsifiers.txt"
+            text = path.read_text(encoding="utf-8").replace("locality=EXACT", "locality=SPREAD(also=m3_goals)", 1)
+            path.write_text(text, encoding="utf-8")
+            verdicts = _foreign_lint_verdicts(root, {"m3_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+
+    def test_a_tampered_drill_record_reddens_the_witness(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m3-drill.txt"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "drill=d01-correct-flip result=PASS red_rules=0",
+                    "drill=d01-correct-flip result=PASS red_rules=m3_goals", 1),
+                encoding="utf-8",
+            )
+            verdicts = _foreign_lint_verdicts(root, {"m3_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+
+    def test_a_tampered_pinned_file_reddens_the_witness(self):
+        """F-M3-6's repair: the lint verifies every pinned hash live."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "tools/m3drill.py"
+            path.write_text(path.read_text(encoding="utf-8") + "\n# tampered\n", encoding="utf-8")
+            verdicts = _foreign_lint_verdicts(root, {"m3_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+            self.assertTrue(
+                any("does not verify" in x["detail"] for x in verdicts[0]["findings"]),
+                "the tampered pinned file did not redden the manifest check",
+            )
+
+    def test_a_tampered_dump_rendering_reddens_the_witness(self):
+        """F-M3-7's repair: the round-trip target is committed evidence."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m3-dump.txt"
+            path.write_text(path.read_text(encoding="utf-8").replace("g2: no", "g2: yes", 1), encoding="utf-8")
+            verdicts = _foreign_lint_verdicts(root, {"m3_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+            self.assertTrue(
+                any("dump rendering" in x["detail"] for x in verdicts[0]["findings"]),
+                "the tampered dump rendering did not redden the reproduction check",
+            )
+
     def test_the_goal_falsifier_reddens_exactly_its_goal(self):
         with tempfile.TemporaryDirectory() as td:
             _mid, gid, _desc, doc, transform = GOAL_MUTATIONS[0]
@@ -315,14 +384,24 @@ class M3RedArms(unittest.TestCase):
 
 
 class M3Pipeline(unittest.TestCase):
-    def test_falsifier_suite_exits_0_with_seven_red(self):
+    def test_falsifier_suite_exits_0_with_the_derived_count_all_red_and_surgical(self):
+        """F-M3-4's repair: the expected count is derived (6 rule mutations
+        plus the register's green rows), never hardcoded, so a legitimate
+        M3-in-progress tree is not refused."""
+        green = [g for g, s in register_states().items() if s == "green"]
+        expected = "mutations=%d red_observed=%d not_observed=0 locality_exact=%d locality_violations=0" % (
+            6 + len(green), 6 + len(green), 6 + len(green))
         out = subprocess.run(
             [sys.executable, str(ROOT / "tools/m3plan_falsify.py")],
             capture_output=True,
             text=True,
         )
         self.assertEqual(out.returncode, 0)
-        self.assertIn("mutations=7 red_observed=7", out.stdout)
+        self.assertIn(expected, out.stdout)
+        reds = [l for l in out.stdout.splitlines() if "RED-OBSERVED" in l]
+        self.assertEqual(len(reds), 6 + len(green))
+        self.assertTrue(all("locality=EXACT" in l for l in reds),
+                        "every red observation must be surgical")
 
     def test_determinism_harness_exits_0(self):
         out = subprocess.run(

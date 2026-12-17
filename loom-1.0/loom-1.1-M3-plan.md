@@ -243,22 +243,26 @@ observed by `tools/m3plan_falsify.py` into `evidence/plan/m3-falsifiers.txt`):
 | `m3_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
 | `m3_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m3` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m3goals.py` *and* their observation lines in `evidence/plan/m3-goals.txt`; every goal carries at least one red and one green |
 | `m3_scope` | discharges are closed-world: every token is one of M3's eleven OBS ids or three exit clauses; every one of the fourteen is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m3-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7) |
-| `m3_witness` | the live audit: a fresh `m3goals.py` run reproduces `evidence/plan/m3-goals.txt` byte-for-byte (committed read before the fresh run, so the comparison cannot be vacuous) and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal; a fresh corpus run reproduces `evidence/plan/m3-corpus.txt` with every input `REFUSED` under its pinned law; `m3model` verifies the model against the spec and the ledger's `OBS-035` claim; the committed drill record holds `drills=9 pass=9 fail=0`; and the M1 and M2 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2 falsifier and drill records reproduced) |
-| `m3_mutations` | `tools/m3plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red |
+| `m3_witness` | the live audit: a fresh `m3goals.py` run reproduces `evidence/plan/m3-goals.txt` byte-for-byte (committed read before the fresh run, so the comparison cannot be vacuous) and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m3-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m3model --dump` run reproduces the committed rendering `evidence/plan/m3-dump.txt` byte-for-byte (F-M3-7); `m3model` verifies the model against the spec and the ledger's `OBS-035` claim; every file pinned by `evidence/plan/m3-manifest.txt` verifies live, sha256 (F-M3-6); the committed drill record holds the nine named scenarios in their expected shape and `drills=9 pass=9 fail=0`; and the M1 and M2 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2 falsifier and drill records reproduced) |
+| `m3_mutations` | `tools/m3plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red *and* its locality (F-M3-5): a mutation that reddens other rules besides its own is a weak falsifier, and the committed evidence says so |
 
 The set carries the rest of the discipline unchanged: the protocol drill
 `tools/m3drill.py` (nine scenarios, one green acceptance and eight refusals,
-into `evidence/plan/m3-drill.txt`); the determinism harness
-`tools/m3plan_determinism.py` (three lint runs, two working directories, the
-falsifier suite, the goal runner, the corpus run and the drill each run twice
-and byte-identical, committed evidence compared to fresh runs that have not
-yet overwritten it, manifest regenerated and verified, into
-`evidence/plan/m3-gate-determinism.txt`); the green run committed in
-`evidence/plan/m3-gate-all.txt`; the pinned files hashed in
+into `evidence/plan/m3-drill.txt`, rehearsing the manifest regeneration the
+live hash check of F-M3-6 demands whenever a pinned file changes); the
+determinism harness `tools/m3plan_determinism.py` (three lint runs, two
+working directories, the falsifier suite, the goal runner, the corpus run,
+the dump run and the drill each run twice and byte-identical, committed
+evidence compared to fresh runs that have not yet overwritten it, manifest
+regenerated and verified, into `evidence/plan/m3-gate-determinism.txt`);
+the green run committed in `evidence/plan/m3-gate-all.txt`; the canonical
+rendering of the model committed in `evidence/plan/m3-dump.txt` (the
+`DumpM3.lean` round-trip target, F-M3-7); the pinned files hashed in
 `evidence/plan/m3-manifest.txt` — growing at M3 exit to pin the seven
 `loomcore/` files of §3, so the artifact set this plan fixes cannot drift
 silently; and `validation/m3_independent_check.py` re-derives every check
-from scratch, importing nothing from `tools/`. This document is therefore
+from scratch, importing nothing from `tools/`, including the dump rendering
+and the derived falsifier count. This document is therefore
 subject to the same discipline it proposes: every rule above was observed red
 before it is trusted green, and every micro-goal is observed red now and will
 be refused until its predicate passes.
@@ -297,6 +301,53 @@ be refused until its predicate passes.
   itself; this plan's own gates are the plan-of-the-plan, validated by their
   own mutations. A register row for the validator would be circular; the
   falsifier suite is the boundary.
+- **Findings of the hardening audit, repaired in this delivery.** The
+  extension audit the discipline demands found one real defect and three
+  weaknesses in the first delivery of this plan's own gates; all four are
+  repaired here and each repair carries a committed red arm:
+  - **F-M3-4 (hardcoded count, real).** The falsifier count was hardcoded
+    as `mutations=7` in the test suite and the independent check — the
+    F-M2-2 defect class: a legitimate M3-in-progress tree (a second goal
+    turned green, eight committed falsifiers) would have been refused.
+    **Repair:** the expected count is derived — six rule mutations plus
+    the register's green rows — everywhere it is checked.
+  - **F-M3-5 (unobserved locality, hardening).** The falsifier suite
+    observed each mutation red but never its *locality*: a mutation that
+    reddened every rule would have passed as a falsifier of its own.
+    **Repair:** the suite now runs all six rules per rule mutation and
+    every other green goal per goal falsifier (they must stay green); the
+    committed evidence carries `locality=EXACT` per observation, the
+    witness requires it, and the independent check re-derives it. One
+    rule is excluded from spread attribution, said plainly:
+    `m3_witness` is holistic on purpose — it compares the register, the
+    committed evidence and the manifest hashes as one tree, so on a
+    rehearsal root whose register is mid-transition it reddens through
+    no fault of the mutation; its own falsifier (the state-flip
+    mutation, whose locality is observed over the five other rules) and
+    the committed tamper arms witness it instead. The hardening also
+    found two real consequences of the new live hash check, both
+    repaired: the mutation builder now regenerates the manifest of every
+    mutated root (a mutation of a pinned document must rehearse the
+    regeneration the discipline demands, or the stale hash would mask
+    the mutation's own locality), and the drill's regeneration order is
+    now goal evidence before falsifier suite, because `m3_ordering` reads
+    the committed goal evidence against the flipped register.
+  - **F-M3-6 (out-of-gate manifest, hardening).** The lint trusted its own
+    manifest only through the determinism harness and the independent
+    check; a tampered pinned file did not redden the gate itself.
+    **Repair:** `m3_witness` verifies every pinned hash live, sha256, on
+    every gate run, and the drill rehearses the manifest regeneration so
+    the protocol rehearsal stays consistent with the live check. The
+    standing red arm is the committed test that tampers a pinned file.
+  - **F-M3-7 (unpinned round-trip target, hardening).** The `DumpM3.lean`
+    round-trip target — the canonical rendering of the model — was
+    computed live but committed nowhere, so a silent change to the
+    rendering would have moved the target without reddening anything.
+    **Repair:** `evidence/plan/m3-dump.txt` is committed, reproduced
+    byte-for-byte by a fresh `m3model --dump` on every gate run, pinned
+    by the manifest, reached by MG-014's locators, re-derived
+    independently from the model's rows, and its tamper is a committed
+    red arm.
 - **CI is not a gate of this set.** No claim in this document or its evidence
   depends on a continuous-integration service; the validation surface is the
   committed tools, harnesses and independent check, all of which run

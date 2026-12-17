@@ -3,10 +3,16 @@
 
 Each mutation copies the gated set (the whole loom-1.0 tree) into a
 temporary root, applies exactly one text change, and the named rule must
-read FAIL there. A rule that cannot be observed red is not a gate.
+read FAIL there — and, per F-M3-5, exactly that rule: the mutated root
+regenerates its manifest the way the discipline demands whenever a pinned
+file changes, so a spread into m3_witness's live hash check cannot mask a
+mutation's locality. A rule that cannot be observed red is not a gate.
 """
+import hashlib
 import shutil
 from pathlib import Path
+
+from m3plan_determinism import MANIFEST_FILES
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -66,6 +72,22 @@ MUTATIONS = [
 ]
 
 
+def regen_manifest(root: Path):
+    """Regenerate the m3 manifest of a mutated root: the witness verifies
+    every pinned hash live (F-M3-6), so a mutation of a pinned document
+    must rehearse the manifest regeneration the real transition performs,
+    or the stale hash would redden m3_witness and mask the mutation's own
+    locality."""
+    manifest = "".join(
+        "%s  %s\n"
+        % (hashlib.sha256((root / rel).read_bytes()).hexdigest(), rel)
+        for rel in MANIFEST_FILES
+        if (root / rel).exists()
+    )
+    (root / "evidence/plan/m3-manifest.txt").write_text(manifest, encoding="utf-8")
+    return root
+
+
 def build_mutated_root(dst: Path, doc: str, transform):
     if dst.exists():
         shutil.rmtree(dst)
@@ -74,4 +96,4 @@ def build_mutated_root(dst: Path, doc: str, transform):
     )
     target = dst / DOCS[doc]
     target.write_text(transform(target.read_text(encoding="utf-8")), encoding="utf-8")
-    return dst
+    return regen_manifest(dst)

@@ -31,11 +31,18 @@ Rules (alphabetical):
                  committed goal evidence and every state matches its live
                  predicate in both directions; the register obeys the
                  red-to-green protocol; green goals carry exactly one
-                 committed falsifier and red goals none; a fresh corpus run
-                 refuses all eleven inputs under their pinned laws; the
+                 committed falsifier and red goals none; the committed
+                 falsifier evidence is red-observed for exactly six rule
+                 mutations plus every green goal, each observation surgical
+                 (locality=EXACT); a fresh corpus run refuses all eleven
+                 inputs under their pinned laws; a fresh dump run
+                 reproduces the committed rendering of the model; the
                  mirror verifies the model against the spec and the
-                 ledger's OBS-035 claim; and the M1 and M2 plans'
-                 committed evidence still holds.
+                 ledger's OBS-035 claim; every file pinned by the m3
+                 manifest verifies live (sha256); the committed drill
+                 record holds the nine named scenarios in their expected
+                 shape; and the M1 and M2 plans' committed evidence
+                 still holds.
   m3_mutations   tools/m3plan_mutations.py carries exactly one committed
                  mutation per rule of this gate set.
 """
@@ -89,6 +96,18 @@ VALIDATOR_SET = {
     "evidence/plan/m3-falsifiers.txt",
     "evidence/plan/m3-drill.txt",
 }
+
+DRILL_SCENARIOS = [
+    ("d01-correct-flip", "PASS"),
+    ("d02-green-without-falsifier", "RED-EXPECTED"),
+    ("d03-green-keeping-goal-red", "RED-EXPECTED"),
+    ("d04-red-with-premature-falsifier", "RED-EXPECTED"),
+    ("d05-red-without-goal-red", "RED-EXPECTED"),
+    ("d06-green-without-goal-green", "RED-EXPECTED"),
+    ("d07-stale-goal-evidence", "RED-EXPECTED"),
+    ("d08-silent-green", "RED-EXPECTED"),
+    ("d09-tampered-goal-evidence", "RED-EXPECTED"),
+]
 
 
 class Finding:
@@ -628,7 +647,10 @@ def rule_m3_witness(ctx):
 
     green_rows = [cols for cols in (_c for _l, _c in ctx.rows) if len(cols) == 8 and cols[6] == "green"]
     expected_red = 6 + len(green_rows)
-    expected_line = "summary: mutations=%d red_observed=%d not_observed=0" % (expected_red, expected_red)
+    expected_line = (
+        "summary: mutations=%d red_observed=%d not_observed=0 locality_exact=%d locality_violations=0"
+        % (expected_red, expected_red, expected_red)
+    )
     committed = ctx._read("evidence/plan/m3-falsifiers.txt")
     if committed is None:
         f.append(Finding("evidence/plan/m3-falsifiers.txt", "the committed falsifier evidence is missing"))
@@ -636,16 +658,56 @@ def rule_m3_witness(ctx):
         f.append(
             Finding(
                 "evidence/plan/m3-falsifiers.txt",
-                "the committed falsifier evidence is not %d/%d red (6 rule mutations + %d green goals)"
+                "the committed falsifier evidence is not %d/%d red and surgical (6 rule mutations + %d green goals)"
                 % (expected_red, expected_red, len(green_rows)),
             )
         )
+    elif committed:
+        for line in committed.splitlines():
+            if "RED-OBSERVED" in line and "locality=EXACT" not in line:
+                f.append(
+                    Finding(
+                        "evidence/plan/m3-falsifiers.txt",
+                        "a red observation is not surgical (locality=EXACT missing): %s"
+                        % line.split(" verdict=")[0],
+                    )
+                )
+
+    committed = ctx._read("evidence/plan/m3-dump.txt")
+    rc, out = _fresh(ctx, ["tools/m3model.py", "--dump", "--root", str(ctx.root)])
+    if committed is None:
+        f.append(Finding("evidence/plan/m3-dump.txt", "the committed dump rendering is missing"))
+    elif rc != 0 or committed != out:
+        f.append(
+            Finding(
+                "evidence/plan/m3-dump.txt",
+                "the committed dump rendering is not reproduced by a fresh m3model --dump run",
+            )
+        )
+
+    for rel, ok in ctx.m3_manifest:
+        if not ok:
+            f.append(
+                Finding(
+                    "evidence/plan/m3-manifest.txt",
+                    "the pinned file %s does not verify (sha256)" % rel,
+                )
+            )
 
     committed = ctx._read("evidence/plan/m3-drill.txt")
     if committed is None:
         f.append(Finding("evidence/plan/m3-drill.txt", "the committed drill record is missing"))
-    elif "summary: drills=9 pass=9 fail=0" not in committed:
-        f.append(Finding("evidence/plan/m3-drill.txt", "the committed drill record is not 9/9"))
+    else:
+        for did, expect in DRILL_SCENARIOS:
+            line = next((l for l in committed.splitlines() if l.startswith("drill=%s " % did)), None)
+            if line is None:
+                f.append(Finding("evidence/plan/m3-drill.txt", "the drill scenario %s has no record line" % did))
+            elif expect == "PASS" and "result=PASS red_rules=0" not in line:
+                f.append(Finding("evidence/plan/m3-drill.txt", "the %s line does not record a green acceptance" % did))
+            elif expect == "RED-EXPECTED" and ("result=RED-EXPECTED" not in line or "m3_witness" not in line):
+                f.append(Finding("evidence/plan/m3-drill.txt", "the %s line does not record a witness refusal" % did))
+        if "summary: drills=9 pass=9 fail=0" not in committed:
+            f.append(Finding("evidence/plan/m3-drill.txt", "the committed drill record is not 9/9"))
 
     for rel, count in (
         ("evidence/plan/m1-manifest.txt", 10),

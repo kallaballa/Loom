@@ -348,7 +348,7 @@ def _pred_mg016(root):
         ("evidence/plan/manifest.txt", 11),
         ("evidence/plan/m1-manifest.txt", 10),
         ("evidence/plan/m2-manifest.txt", 28),
-        ("evidence/plan/m3-manifest.txt", 29),
+        ("evidence/plan/m3-manifest.txt", 30),
     ):
         checks.append(("%s verifies" % rel, _manifest_verifies(root, rel, count)))
     failed = [name for name, ok in checks if not ok]

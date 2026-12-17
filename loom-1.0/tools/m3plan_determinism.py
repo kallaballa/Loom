@@ -34,6 +34,7 @@ MANIFEST_FILES = (
     "evidence/plan/m3-corpus/obs-041-third-interface.tsv",
     "evidence/plan/m3-corpus/obs-052-stage2-value.tsv",
     "evidence/plan/m3-corpus.txt",
+    "evidence/plan/m3-dump.txt",
     "evidence/plan/m3-goals.txt",
     "evidence/plan/m3-gate-all.txt",
     "evidence/plan/m3-falsifiers.txt",
@@ -106,6 +107,13 @@ def main():
     check("committed m3-corpus.txt reproduced by a fresh run",
           committed_c == corpus_out)
 
+    committed_u = (EVIDENCE / "m3-dump.txt").read_text(encoding="utf-8")
+    dump_args = [str(TOOLS / "m3model.py"), "--dump", "--root", str(PROJECT)]
+    dump_out = run(dump_args, PROJECT)
+    check("m3model dump run 1..2 identical", run(dump_args, PROJECT) == dump_out)
+    check("committed m3-dump.txt reproduced by a fresh run",
+          committed_u == dump_out)
+
     committed_d = (EVIDENCE / "m3-drill.txt").read_text(encoding="utf-8")
     drill_args = [str(TOOLS / "m3drill.py")]
     drill_out = run(drill_args, PROJECT)
@@ -135,6 +143,7 @@ def main():
     lines.append("m3plan_falsify sha256: %s" % sha(falsify_out))
     lines.append("m3goals sha256: %s" % sha(goals_out))
     lines.append("m3model corpus sha256: %s" % sha(corpus_out))
+    lines.append("m3model dump sha256: %s" % sha(dump_out))
     lines.append("m3drill sha256: %s" % sha(drill_out))
     lines.append("")
     for name, ok, detail in checks:

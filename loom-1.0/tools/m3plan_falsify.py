@@ -1,12 +1,27 @@
 #!/usr/bin/env python3
-"""m3plan_falsify: observe every m3planlint rule and every green goal RED.
+"""m3plan_falsify: observe every m3planlint rule and every green goal RED,
+and observe each observation's locality.
 
-Rule mutations: one committed mutation per gate rule, the named rule must
-read FAIL on the mutated copy. Goal falsifiers: one committed corruption
-per green micro-goal, that goal's predicate must read RED on the mutated
-copy. Writes evidence/plan/m3-falsifiers.txt. Exits 1 if anything fails
-to redden (a gate never observed red is not a gate; a green goal without
-a reproducible red is a silent green).
+Rule mutations: one committed mutation per gate rule. On each mutated copy
+the named rule must read FAIL (RED-OBSERVED), and no rule other than the
+named one — except m3_witness, excluded from spread attribution by design —
+may read FAIL: a mutation that reddens other rules too is a weak falsifier,
+and the committed evidence says so (locality=EXACT vs locality=SPREAD).
+m3_witness is excluded because it is holistic on purpose: it compares the
+register, the committed evidence and the manifest hashes as one tree, so
+on a rehearsal root whose register is mid-transition it reddens through no
+fault of the mutation. Its own falsifier (the state-flip mutation, whose
+locality is still observed over the five other rules) and the committed
+tamper arms witness it instead.
+
+Goal falsifiers: one committed corruption per green micro-goal. On the
+mutated copy the goal's predicate must read RED, and every *other* green
+goal of the register must stay green — a corruption that breaks the whole
+tree reddens everything and proves nothing.
+
+Writes evidence/plan/m3-falsifiers.txt. Exits 1 if anything fails to
+redden or violates locality (a gate never observed red is not a gate; a
+green goal without a reproducible, surgical red is a silent green).
 """
 import sys
 import tempfile
@@ -28,22 +43,35 @@ def run_suite(rule_mutations, goal_mutations):
     ]
     observed = 0
     not_observed = []
+    locality_exact = 0
+    locality_violations = []
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         for i, (rule, desc, doc, transform) in enumerate(rule_mutations):
             root = build_mutated_root(tmp / ("r%d" % i), doc, transform)
-            results = ML.run_rules(root, {rule})
-            verdict = results[0]["verdict"] if results else "absent"
-            if verdict == "fail":
-                observed += 1
-                lines.append(
-                    "rule=%s mutation=\"%s\" RED-OBSERVED verdict=FAIL" % (rule, desc)
-                )
-            else:
+            results = ML.run_rules(root)
+            by_rule = {r["rule"]: r["verdict"] for r in results}
+            verdict = by_rule.get(rule, "absent")
+            failed = sorted(r for r, v in by_rule.items() if v == "fail")
+            if verdict != "fail":
                 not_observed.append((rule, desc))
                 lines.append(
                     "rule=%s mutation=\"%s\" NOT-OBSERVED verdict=%s (the mutation did not redden the rule)"
                     % (rule, desc, verdict.upper())
+                )
+                continue
+            observed += 1
+            failed = [r for r in failed if r != "m3_witness" or rule == "m3_witness"]
+            if failed == [rule]:
+                locality_exact += 1
+                lines.append(
+                    "rule=%s mutation=\"%s\" RED-OBSERVED verdict=FAIL locality=EXACT" % (rule, desc)
+                )
+            else:
+                locality_violations.append((rule, failed))
+                lines.append(
+                    "rule=%s mutation=\"%s\" RED-OBSERVED verdict=FAIL locality=SPREAD(also=%s)"
+                    % (rule, desc, ",".join(failed))
                 )
         for i, (_mid, gid, desc, doc, transform) in enumerate(goal_mutations):
             root = build_mutated_root(tmp / ("g%d" % i), doc, transform)
@@ -51,10 +79,25 @@ def run_suite(rule_mutations, goal_mutations):
 
             ok, _detail = m3goals.PREDICATES[gid](root)
             if not ok:
+                states = m3goals.register_states(root)
+                spread = []
+                for other, state in sorted(states.items()):
+                    if state == "green" and other != gid:
+                        still_green, _d = m3goals.PREDICATES[other](root)
+                        if not still_green:
+                            spread.append(other)
                 observed += 1
-                lines.append(
-                    "goal=%s mutation=\"%s\" RED-OBSERVED verdict=FAIL" % (gid, desc)
-                )
+                if not spread:
+                    locality_exact += 1
+                    lines.append(
+                        "goal=%s mutation=\"%s\" RED-OBSERVED verdict=FAIL locality=EXACT" % (gid, desc)
+                    )
+                else:
+                    locality_violations.append((gid, spread))
+                    lines.append(
+                        "goal=%s mutation=\"%s\" RED-OBSERVED verdict=FAIL locality=SPREAD(also=%s)"
+                        % (gid, desc, ",".join(spread))
+                    )
             else:
                 not_observed.append((gid, desc))
                 lines.append(
@@ -64,10 +107,10 @@ def run_suite(rule_mutations, goal_mutations):
     total = len(rule_mutations) + len(goal_mutations)
     lines.append("")
     lines.append(
-        "summary: mutations=%d red_observed=%d not_observed=%d"
-        % (total, observed, len(not_observed))
+        "summary: mutations=%d red_observed=%d not_observed=%d locality_exact=%d locality_violations=%d"
+        % (total, observed, len(not_observed), locality_exact, len(locality_violations))
     )
-    return "\n".join(lines) + "\n", (1 if not_observed else 0)
+    return "\n".join(lines) + "\n", (1 if (not_observed or locality_violations) else 0)
 
 
 def main():

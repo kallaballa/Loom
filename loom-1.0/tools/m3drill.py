@@ -130,12 +130,42 @@ def add_goal_falsifier(root):
 
 
 def regen(root, falsify=False, goals=False, corpus=False):
+    """The order is load-bearing: the goal evidence regenerates before the
+    falsifier suite runs, because m3_ordering reads the committed goal
+    evidence against the flipped register, and a mid-transition root whose
+    goal evidence is stale would redden the suite's locality observation
+    through no fault of any mutation."""
     if corpus:
         run(root, ["tools/m3model.py", "--corpus", "--root", str(root)])
-    if falsify:
-        run(root, ["tools/m3plan_falsify.py"])
     if goals:
         run(root, ["tools/m3goals.py", str(root)])
+    if falsify:
+        run(root, ["tools/m3plan_falsify.py"])
+    _regen_manifest(root)
+    return root
+
+
+def _regen_manifest(root):
+    """Regenerate the m3 manifest on a rehearsal root: the witness verifies
+    every pinned hash live, so the drill must rehearse the manifest
+    regeneration the real transition performs whenever a pinned file
+    changes (the determinism harness's office on the gated set)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "m3det_%s" % abs(hash(str(root))), root / "tools/m3plan_determinism.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    import hashlib
+
+    manifest = "".join(
+        "%s  %s\n"
+        % (hashlib.sha256((root / rel).read_bytes()).hexdigest(), rel)
+        for rel in mod.MANIFEST_FILES
+        if (root / rel).exists()
+    )
+    (root / "evidence/plan/m3-manifest.txt").write_text(manifest, encoding="utf-8")
     return root
 
 

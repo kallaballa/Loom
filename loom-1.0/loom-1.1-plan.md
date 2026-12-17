@@ -1,9 +1,10 @@
 # Loom 1.1 — Machine-Validated Implementation Plan
 
-**Status: PROPOSED — not ratified.** Every decision this plan proposes carries a
-`D-58`…`D-65` anchor in the decision section below and is PROPOSED until the owner
-ratifies it, exactly as D-0 was. Nothing in this plan modifies the validated 1.0
-surface; it extends the validated set with a plan for the next one.
+**Status: RATIFIED (2026-12-17).** Every decision this plan carried as PROPOSED is
+now CLOSED in the decision log: D-58…D-65 were ratified by the owner on
+2026-12-17, with D-64 amended in ratification to target LLVM IR and to place
+LLVM in the trust base at V2. Nothing in this plan modifies the validated 1.0
+surface; it extends the validated set with a ratified plan for the next one.
 
 **Aim.** The validated Loom 1.0 set is *document-validated*: 16 lint rules, a
 reference parser, 19 committed mutations and 26 tests all agree, and the honesty
@@ -52,7 +53,7 @@ What the validated set already holds, and at what level:
 The obligation ledger assigns one of the four levels to each of these, and every
 section of the spec has at least one row (gate-enforced, §10 of this plan).
 
-## 3. The substrate: Lean 4 (proposed D-58)
+## 3. The substrate: Lean 4 (D-58, ratified)
 
 **Decision.** The formal substrate is **Lean 4**, in a `loomcore/` package built
 with `lake`, with `mathlib` as a dependency where the standard well-foundedness
@@ -156,10 +157,13 @@ purity claim*, which is §6.10's own wording of the law.
   gives the checking binary. Its corpus is the 41 fences plus a mutation corpus
   and the refusal corpus from `Totality.lean` and `Effects.lean`.
 - **Backend (V2 now, V3 candidate later, D-64).** The first backend is
-  *extracted, not verified*: code generation to a C-level target, with the
+  *extracted, not verified*: code generation targeting **LLVM IR**, with the
+  pinned LLVM/clang toolchain as a registered assumption and LLVM in the trust
+  base at V2 — corpus-validated at the largest scale in the industry — never
+  leaking past level E into the emitted image (g1's boundary). The
   image-determinism harness (three independent builds of the same source at the
-  same level and target must be bit-identical, OBS-048) and the atomicity
-  runtime test (OBS-020). A verified backend (CompCert-style translation
+  same level and target must be bit-identical, OBS-048) now also covers LLVM's
+  codegen output (OBS-056), plus the atomicity runtime test (OBS-020). A verified backend (CompCert-style translation
   validation or a verified IR pass chain) is a separate milestone gated on the
   ledger showing no V3 obligation left below it — the plan refuses to promise
   it before the core theorems land, because a promise the ledger cannot gate
@@ -179,14 +183,14 @@ unchanged; `planlint` is its instrument here.
 | ID | Milestone | Discharges | Exit gate |
 |---|---|---|---|
 | `M1` | Obligation ledger + `planlint` + this plan, gated (this delivery) | OBS-002, 022, 023, 024, 043, 044, 047, 051 | `planlint` 6/6 green; 6 committed mutations red, each reddening exactly its own rule; determinism byte-identical; manifest verified; independent re-check clean |
-| `M2` | `Lattice.lean` + `Vocabulary.lean`: the trust lattice mechanized | OBS-001, 003–006, 016, 019, 050 | `lake build` clean; Theorems 1.1 and the closure theorem stated and proved; red cases for each `Decidable` |
+| `M2` | `Lattice.lean` + `Vocabulary.lean`: the trust lattice mechanized; the axiom register gated | OBS-001, 003–006, 016, 019, 050, 057 | `lake build` clean; Theorems 1.1 and the closure theorem stated and proved; red cases for each `Decidable`; the axiom-register gate refuses an unregistered axiom |
 | `M3` | Core syntax, statics, effects: typing relation + decidability + the stage laws | OBS-012–014, 027, 029, 030, 032, 035, 041, 052 | type-checking decidability theorem; stage-0 closure theorem; refusal proofs committed |
 | `M4` | Totality: D-51 mechanized | OBS-009–011, 018, 045 | termination soundness proved; the wrapper falsifier a committed red theorem; evaluator determinism proved |
 | `M5` | Elaboration: surface → Core, hygiene, row order | OBS-025, 028, 031, 036, 053 | hygiene theorem; pretty-print round-trip corpus; elaboration preserves typing |
 | `M6` | Executable typechecker + `Int` law + `Send`/`Sync` | OBS-037–039 | checker runs on the 41-fence corpus green and the mutation corpus red; `Int` overflow theorem with parameterized width |
 | `M7` | Handlers and regions: operational semantics + soundness | OBS-017, 021, 026, 034, 046, 055 | progress/preservation for Core; handler laws; the soundness theorems of M3 extended to the full effect set |
 | `M8` | Trust gates g0–g7, slot fill, initializers | OBS-015, 040, 042 | eight decidable checks, each with a committed refusal; caps/conversions bijections re-derived mechanically |
-| `M9` | Backend + runtime harnesses: image determinism, atomicity, persistence, assumptions pinned | OBS-007, 020, 048, 054 | three independent builds bit-identical; atomicity red test observed; assumption set a committed, lint-pinned file |
+| `M9` | Backend + runtime harnesses: LLVM IR emission, image determinism, atomicity, persistence, assumptions pinned | OBS-007, 020, 048, 054, 056 | three independent builds bit-identical, covering LLVM's codegen output; atomicity red test observed; assumption set (incl. the pinned LLVM/clang toolchain) a committed, lint-pinned file |
 
 Dependency order is total: M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9, with M1 the
 root. M7 may start its semantics definitions alongside M5 but its soundness
@@ -206,21 +210,25 @@ theorems require M4 and M5.
 - Independent check: `validation/independent_check.py` gains a re-implementation
   of the ledger gate from scratch, run in the next validation pass.
 
-## 8. Proposed decisions (not ratified)
+## 8. The ratified decisions (CLOSED in the log since 2026-12-17)
 
 | ID | Decision | Status |
 |---|---|---|
-| `D-58` | the mechanization substrate is Lean 4, in `loomcore/`, mathlib allowed | PROPOSED |
-| `D-59` | validation levels `V1`/`V2`/`V3`/`DECLINED` are the only statuses a claim may carry | PROPOSED |
-| `D-60` | the obligation ledger `evidence/plan/obligations.tsv` is the committed registry of every normative claim's status; `planlint` gates it | PROPOSED |
-| `D-61` | the parser is corpus-validated (V2), not proof-verified; round-trip is the property | PROPOSED |
-| `D-62` | the runtime interfaces are explicit parameters; every Lean axiom is registered in `evidence/plan/axioms.tsv` | PROPOSED |
-| `D-63` | the stage-0 evaluator of `loomcore/Evaluator.lean` is the normative evaluator the spec's D-28 consequence claims | PROPOSED |
-| `D-64` | the first backend is extracted, not verified; verified-backend work is gated on the ledger | PROPOSED |
-| `D-65` | this plan's own gate set (`planlint`, 6 rules, mutations, determinism harness, manifest, independent re-check) carries the 1.0 discipline forward | PROPOSED |
+| `D-58` | the mechanization substrate is Lean 4, in `loomcore/`, mathlib allowed | RATIFIED |
+| `D-59` | validation levels `V1`/`V2`/`V3`/`DECLINED` are the only statuses a claim may carry | RATIFIED |
+| `D-60` | the obligation ledger `evidence/plan/obligations.tsv` is the committed registry of every normative claim's status; `planlint` gates it | RATIFIED |
+| `D-61` | the parser is corpus-validated (V2), not proof-verified; round-trip is the property | RATIFIED |
+| `D-62` | the runtime interfaces are explicit parameters; every Lean axiom is registered in `evidence/plan/axioms.tsv` (OBS-057) | RATIFIED |
+| `D-63` | the stage-0 evaluator of `loomcore/Evaluator.lean` is the normative evaluator the spec's D-28 consequence claims | RATIFIED |
+| `D-64` | the first backend is extracted, targeting LLVM IR; LLVM sits in the trust base at V2; verified-backend work is gated on the ledger | RATIFIED |
+| `D-65` | this plan's own gate set (`planlint`, 6 rules, mutations, determinism harness, manifest, independent re-check) carries the 1.0 discipline forward | RATIFIED |
 
-On ratification these move into `loom-1.0-decisions.md` as CLOSED entries with
-Rationale and Rejected fields, renumbered only if the log demands it.
+These are recorded in `loom-1.0-decisions.md` as CLOSED entries D-58…D-65 with
+Rationale and Rejected fields, ratified by the owner on 2026-12-17. D-64 was
+amended in ratification: the target is LLVM IR (the owner's choice, over
+C-via-clang and direct assembly), and LLVM's validating test-suite earns it a
+place in the trust base at V2, the corpus tier — the level the D-59 vocabulary
+assigns to evidence of correctness at the largest scale short of proof.
 
 ## 9. Honesty register: what will not be mechanized
 
@@ -248,7 +256,7 @@ rules, each with a committed mutation that reddens exactly its own rule:
 
 | Rule | Checks |
 |---|---|
-| `plan_anchors` | every `[D-n]` in this document resolves in the decision log or in §8's proposed table; the eight proposed ids are D-58…D-65, contiguous, PROPOSED |
+| `plan_anchors` | every `[D-n]` in this document resolves in the decision log; the eight ratified ids are D-58…D-65, contiguous, marked RATIFIED — a row silently de-ratified is a refused gate |
 | `plan_coverage` | every spec section §1–§8 has at least one ledger row; every `DECLINED` row appears in §9 above; every non-declined row's milestone is M1…M9 |
 | `plan_levels` | each row's artifact matches its level: `V3` artifacts live in `loomcore/` and end `.lean`; `V1` in `tools/` or `evidence/`; `V2` in `tests/` or `loomcore/`; `DECLINED` rows point at the honesty register |
 | `plan_milestones` | the milestone table has nine rows M1…M9, each with discharges and an exit gate; every milestone named in the ledger exists in the table |

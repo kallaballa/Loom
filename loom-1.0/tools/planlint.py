@@ -239,8 +239,8 @@ def rule_plan_anchors(ctx):
                 )
             )
         for line in ctx.plan.splitlines():
-            if "PROPOSED" not in line and "| `D-" in line:
-                f.append(Finding(PLAN, "proposed row is not marked PROPOSED: %s" % line.strip()))
+            if "RATIFIED" not in line and "| `D-" in line:
+                f.append(Finding(PLAN, "decision row is not marked RATIFIED: %s" % line.strip()))
         for m in re.finditer(r"D-(\d+)", ctx.plan):
             n = int(m.group(1))
             if n not in logged and n not in proposed:
@@ -248,7 +248,7 @@ def rule_plan_anchors(ctx):
     else:
         f.append(Finding(PLAN, "the plan document is missing"))
     verdict = "fail" if f else "pass"
-    return verdict, "%d logged, %d proposed (D-58..D-65), all anchors resolve" % (len(logged), len(proposed)), f
+    return verdict, "%d logged (D-0..D-65), D-58..D-65 ratified, all anchors resolve" % len(logged), f
 
 
 def rule_plan_milestones(ctx):

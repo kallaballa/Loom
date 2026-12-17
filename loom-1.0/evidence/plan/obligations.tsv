@@ -54,3 +54,5 @@ OBS-052	1.1	G2 does not exist: no construct admits a stage-2 value	refusal	V3	M3
 OBS-053	6.6	the cross-document authorization for M1.5 holds (pointer consistency)	check	V2	M5	loomcore/Elaborate.lean
 OBS-054	5.8	persistence: page pre-allocation and the crash story are as stated (runtime test)	invariant	V2	M9	tests/persistence.py
 OBS-055	4.2	Chew's normative requirements R1..Rn each carry a machine check	check	V3	M7	loomcore/Handlers.lean
+OBS-056	2	the pinned LLVM/clang toolchain's codegen is deterministic across independent builds	invariant	V2	M9	tests/llvm_codegen_determinism.py
+OBS-057	1.6	every Lean axiom in loomcore/ is registered in evidence/plan/axioms.tsv with its spec pointer; the gate refuses an unregistered axiom	check	V1	M2	evidence/plan/axioms.tsv

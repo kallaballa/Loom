@@ -3,7 +3,8 @@
 Every entry carries a Status, a Decision, a Rationale, and at least one Rejected alternative.
 Entries D-1 to D-12 are the source document's twelve decisions, restated from the clauses the
 specification carries (the source draft is the authority where wording differs). Entries D-13 to
-D-46 are the specification's own. Entries D-47 to D-57 are the validated revision's (2026-12-17).
+D-46 are the specification's own. Entries D-47 to D-57 are the validated revision's (2026-12-17). Entries D-58 to D-65
+are the machine-validated implementation plan's (ratified by the owner on 2026-12-17).
 An entry marked OPEN records a charge a pending task owns; it states no obligation yet.
 
 ## D-0: the surface dialect D0
@@ -353,3 +354,51 @@ Status: CLOSED (2026-12-17)
 Decision: five findings of the independent machine validation are repaired. The conversions rule skips the registry's header row and counts nine registered conversions. Grammar v2's `def_body` production loses its dangling alternative. `loomparse.py --gate` is the committed generator of `evidence/gate-parse.txt`, and `evidence/gate-tests.txt` carries the committed suite's summary. §10 no longer claims all ten draft open questions adjudicated: the five deferred ones (string and char, the module system, FFI primacy, error message design, the standard library's shape) appear in `evidence/closure.md` with release gates. And D-1 to D-12's restatement of the draft's §9 log is reconciled: validated D-1 carries the draft's §1 goals, with the draft's §9.1 domain decision (clean break, no interop) carried by D-34's open charge and the C ABI touchpoint rows 19–22; validated D-11 carries the operator and identifier law, with the draft's §9.11 surface-syntax decision (braces, no semicolons, Capitalized types) carried by D-0's dialect table.
 Rationale: a gate that counts its own registry header, a grammar with a dangling alternative, an evidence file nobody generates, a closure claim with no ledger, and an unreconciled provenance note are each a defect of the same class the validation was built to catch.
 Rejected: renumbering D-1 to D-12 to match the draft's §9 order (it would break every `[D-n]` anchor in the ratified documents); keeping §10's claim by adjudicating the five deferred questions now (each is a design decision this revision does not make).
+
+## D-58: the mechanization substrate is Lean 4
+Status: CLOSED (ratified 2026-12-17)
+Decision: the formal substrate of the machine-validated implementation is Lean 4, in a `loomcore/` package built with `lake`, with `mathlib` as an allowed dependency.
+Rationale: the D-51 totality discipline's soundness is an argument over the subterm relation of inductive values, and Lean's structural recursion and `WellFounded` machinery state it directly; `Fin(n)` and `Array(n, T)` map onto native dependent types; every check becomes a `Decidable` instance, so "the checker terminates" is a theorem; and one artifact is both the normative definition and the executed code.
+Rejected: Coq (best verified-compiler precedent, but it splits the normative artifact into a Coq spec and an extracted OCaml checker); the K framework (executable semantics fast, weaker proof automation for the totality and soundness theorems); Isabelle/HOL (narrower functional extraction path).
+
+## D-59: the closed four-level validation vocabulary
+Status: CLOSED (ratified 2026-12-17)
+Decision: every normative claim carries exactly one of four statuses: `V1` gate-validated, `V2` corpus-validated, `V3` proof-validated in Lean 4, or `DECLINED` with a written reason in the honesty register. No other status is legal, and the exit condition of the whole program is the ledger showing no non-declined obligation below its level.
+Rationale: "fully machine-validated" must be decidable by a gate, not asserted by prose; a closed vocabulary is what makes the exit condition checkable.
+Rejected: a fifth level between corpus and proof (every extra level softens the exit condition); statuses that drift level per milestone without re-ratification (silent drift is the defect class the ledger exists to refuse).
+
+## D-60: the obligation ledger is the registry of record
+Status: CLOSED (ratified 2026-12-17)
+Decision: `evidence/plan/obligations.tsv` is the committed, gated registry of every normative claim's validation status; changing a claim's status is a registry edit the gates observe, and a green milestone with a stale ledger is a refused exit.
+Rationale: coverage must be checked, not claimed: a rule that only counts what an author wrote down is the greener-gate trap the 1.0 lint review documented; a registry makes progress diffable and scope changes visible.
+Rejected: an advisory ledger without normative force (an ungated registry cannot refuse an omission); a structured JSON/YAML format now (regeneration cost with no trust gain; revisit when `loomcore/` tooling demands it).
+
+## D-61: the parser is corpus-validated, not proof-verified
+Status: CLOSED (ratified 2026-12-17)
+Decision: the parser is generated from the same EBNF text the grammar rule checks structurally, validated by committed green and red corpora plus the round-trip property (parse, pretty-print, parse = identity) over the corpus, and recorded at `V2` in the ledger (OBS-047).
+Rationale: a parser-correctness proof is a multi-quarter detour with low trust payoff — parse errors are loud, not silent; proof effort belongs in the semantics and the theorems.
+Rejected: a machine-checked parser-correctness proof (delays M3-M7 for no trust gain at this stage); a third-party parser with its own validation story (loses the one-source-of-truth link between the gated grammar text and the running parser).
+
+## D-62: the runtime interfaces are registered parameters
+Status: CLOSED (ratified 2026-12-17)
+Decision: the two runtime interfaces of §7 enter `loomcore/` as explicit parameters — `axiom`/`opaque` declarations registered in `evidence/plan/axioms.tsv` with their spec pointers — and a gate refuses any unregistered axiom. The register is checked at M2 (OBS-057).
+Rationale: a Lean proof is only as good as its axiom base; an unregistered axiom is an unaudited trust gate, and §7's own "interfaces, not implementations" boundary is mechanized by making every assumption machine-visible.
+Rejected: modeling the runtime in full inside Lean (contradicts §7's boundary and years of scope); allowing axioms freely (reintroduces the silent-assumption hole the trust lattice exists to close).
+
+## D-63: the stage-0 evaluator is `loomcore/Evaluator.lean`
+Status: CLOSED (ratified 2026-12-17)
+Decision: the stage-0 evaluator of `loomcore/Evaluator.lean` is the normative evaluator: written as structural recursion (terminating by construction), with its determinism proved (OBS-018), and simultaneously the normative definition and the executed code.
+Rationale: D-28's consequence — compilation terminates, type checking is decidable — stops being prose and becomes a definitional property of the artifact; one artifact retires the two-implementation drift problem.
+Rejected: a separate Python/other reference evaluator beside a Lean spec (reintroduces two-artifact drift; the determinism theorem would be about the wrong artifact); proving termination but leaving determinism at V2 (OBS-018's purity claim is central to D-28's cacheability argument and is cheap once the evaluator is a Lean function).
+
+## D-64: the first backend is extracted, targeting LLVM IR; LLVM sits at V2
+Status: CLOSED (ratified 2026-12-17)
+Decision: M9 emits LLVM IR from the Lean definitions, unverified by proof: the pinned LLVM/clang toolchain is a registered assumption row, LLVM enters the trust base at `V2` — corpus-validated at the largest scale in the industry, per the owner's correction — LLVM never leaks past level `E` into the emitted image (g1's boundary), the image-determinism harness covers LLVM's codegen output (OBS-048, OBS-056), and a verified backend and the Loom self-hosting rewrite remain ledger-gated future milestones.
+Rationale: a backend destined to be replaced when the compiler rewrites itself in Loom is exactly where not to spend proof budget; LLVM's superb validating test-suite earns it a place in the trust base at the corpus level, and reproducible pinned toolchains are how bit-identical image claims are maintained in practice.
+Rejected: a verified CompCert-style backend in the first cut (years of scope the trust lattice does not demand before the core theorems exist); no backend until after M6 (§2's bit-identical-image claim would then have no harness at all); direct assembly emission (maximally self-contained but forfeits LLVM's optimizer and its validated test-suite).
+
+## D-65: the plan gates itself, permanently
+Status: CLOSED (ratified 2026-12-17)
+Decision: the plan's own gate set — the six `planlint` rules, one committed red mutation per rule with locality, the determinism harness, the sha256 manifest, and the from-scratch independent check — is the permanent exit law: every future milestone exits green only when its ledger rows move level, its gates have fresh red observations, its evidence is regenerated, and the independent check passes.
+Rationale: the rules apply to the rulebook; a plan that trusts prose at the moment its obligations become real is the defect class this discipline refuses.
+Rejected: keeping the gates as M1-only scaffolding dropped once `loomcore/` lands (stale-ledger drift would become undetectable); requiring OBS ledger ids in every future Lean docstring (deferred as ceremony until the cross-reference buys tooling something).

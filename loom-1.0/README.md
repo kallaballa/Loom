@@ -10,8 +10,9 @@ difference. Every gate below has been observed red before it is trusted green.
 | Path | What |
 |---|---|
 | `loom-1.0-spec.md` | The validated normative specification. |
-| `loom-1.1-plan.md` | The PROPOSED machine-validated implementation plan (Lean 4 substrate, obligation ledger, milestones M1–M9, decisions D-58…D-65 pending ratification). |
-| `evidence/plan/obligations.tsv` | The obligation ledger: every normative claim's validation level (V1/V2/V3/DECLINED), milestone and artifact. |
+| `loom-1.1-plan.md` | The RATIFIED machine-validated implementation plan (Lean 4 substrate, obligation ledger, milestones M1–M9; D-58…D-65 ratified by the owner 2026-12-17, D-64 amended to the LLVM IR target with LLVM in the trust base at V2). |
+| `evidence/plan/obligations.tsv` | The obligation ledger: every normative claim's validation level (V1/V2/V3/DECLINED), milestone and artifact (57 rows). |
+| `evidence/plan/axioms.tsv` | The axiom register: the two §7 runtime interfaces and the pinned LLVM/clang toolchain as registered parameters (D-62, D-64). |
 | `tools/planlint.py`, `tools/plan_mutations.py`, `tools/plan_falsify.py`, `tools/plan_determinism.py` | The plan's own gate set: 6 rules, one committed mutation per rule (each reddening exactly its own rule), a determinism harness that reproduces every evidence file from two working directories, and a sha256 manifest. |
 | `validation/plan_independent_check.py` | The plan's independent re-check: every gate re-derived from scratch, importing nothing from `tools/`. |
 | `tests/test_plan.py` | 12 tests: green arms, red arms, mutation locality, id contiguity, exit codes, determinism, manifest, independent check (38 total with the 1.0 suite). |
@@ -41,8 +42,10 @@ python3 tools/build_spec.py && python3 tools/build_syntax.py   # rebuild, byte-i
 ## Results
 
 - **16/16 rules green** on the validated set; **41/41 loom fences parse** (A3's >= 40 met);
-  **19/19 committed mutations red**; **26/26 tests pass**; three lint runs, two grammar-gate
-  runs and both rebuilds are **byte-identical** (`evidence/gate-determinism.txt`).
+  **19/19 committed mutations red**; **38/38 tests pass** (26 core + 12 plan); three lint runs, two grammar-gate
+  runs and both rebuilds are **byte-identical** (`evidence/gate-determinism.txt`); the plan's own
+  gate set is 6/6 green with 6/6 mutations red and a from-scratch independent check PASS
+  (`evidence/plan/`).
 - The same gate set reads the **pre-validation documents red on exactly 7 rules**
   (`evidence/gate-baseline.txt`): conversions, effects, grammar, keywords, oneword,
   sections, status. Each is a defect class the review found, including one the review

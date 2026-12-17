@@ -1,0 +1,4 @@
+axiom	spec	description
+loom_pinned_llvm_toolchain	2.1	the pinned LLVM/clang toolchain the M9 backend emits IR through; an assumption at V2, registered per D-64 (never part of the emitted image, g1's boundary)
+runtime_scheduler_interface	7.1	the scheduler interface of section 7, an explicit parameter per D-62; to be satisfied by an implementation, never modeled in Lean
+runtime_allocator_interface	7.2	the allocator interface of section 7, an explicit parameter per D-62; to be satisfied by an implementation, never modeled in Lean

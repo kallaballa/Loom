@@ -1,6 +1,6 @@
 loom-tests: the committed test suite (python3 -m unittest discover -s tests)
 
-Ran 26 tests
+Ran 38 tests
 OK
 
 exit 0

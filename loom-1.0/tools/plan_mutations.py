@@ -48,8 +48,8 @@ MUTATIONS = [
         "repoint the plan's D-58 cite to the nonexistent D-99",
         PLAN,
         lambda t: t.replace(
-            "## 3. The substrate: Lean 4 (proposed D-58)",
-            "## 3. The substrate: Lean 4 (proposed D-99)",
+            "## 3. The substrate: Lean 4 (D-58, ratified)",
+            "## 3. The substrate: Lean 4 (D-99, ratified)",
             1,
         ),
     ),

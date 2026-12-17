@@ -34,12 +34,12 @@ def main():
     with open(ROOT / "evidence" / "plan" / "obligations.tsv", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
 
-    check("ledger has 55 obligation rows", len(rows) == 55)
+    check("ledger has 57 obligation rows", len(rows) == 57)
     ids = [r["id"] for r in rows]
     check("ledger ids are unique", len(set(ids)) == len(ids))
     check(
-        "ledger ids are contiguous OBS-001..OBS-055",
-        ids == ["OBS-%03d" % i for i in range(1, 56)],
+        "ledger ids are contiguous OBS-001..OBS-057",
+        ids == ["OBS-%03d" % i for i in range(1, 58)],
     )
     kinds = {"theorem", "check", "refusal", "invariant", "param"}
     levels = {"V1", "V2", "V3", "DECLINED"}
@@ -97,12 +97,14 @@ def main():
     check("every numeric spec pointer names a real heading", not bad)
 
     logged = set(int(m) for m in re.findall(r"^## D-(\d+):", decisions, re.M))
-    check("the decision log carries D-0..D-57", logged == set(range(58)))
+    check("the decision log carries D-0..D-65", logged == set(range(66)))
     cited = set(int(m) for m in re.findall(r"D-(\d+)", plan))
     check(
-        "every D-n the plan cites resolves (log or proposed)",
-        cited <= logged | set(range(58, 66)),
+        "every D-n the plan cites resolves in the log",
+        cited <= logged,
     )
+    ratified = [m for m in re.findall(r"^## D-(\d+):", decisions, re.M) if 58 <= int(m) <= 65]
+    check("D-58..D-65 are CLOSED in the log", len(ratified) == 8)
     proposed = [int(m) for m in re.findall(r"^\|\s*`D-(\d+)`\s*\|", plan, re.M)]
     check("the proposed table is exactly D-58..D-65", proposed == list(range(58, 66)))
 
@@ -158,7 +160,19 @@ def main():
         path = ROOT / rel
         if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             ok = False
-    check("the committed manifest verifies (sha256, every file)", ok and len(manifest) == 10)
+    check("the committed manifest verifies (sha256, every file)", ok and len(manifest) == 11)
+
+    with open(ROOT / "evidence" / "plan" / "axioms.tsv", newline="", encoding="utf-8") as fh:
+        axioms = list(csv.DictReader(fh, delimiter="\t"))
+    check(
+        "the axiom register has 3 registered parameters with resolving spec pointers",
+        len(axioms) == 3 and all(r["spec"] in headings for r in axioms),
+    )
+    check(
+        "the axiom register names the two runtime interfaces and the pinned toolchain",
+        {r["axiom"] for r in axioms}
+        == {"loom_pinned_llvm_toolchain", "runtime_scheduler_interface", "runtime_allocator_interface"},
+    )
 
     print()
     print("independent check: %s (%d failures)" % ("PASS" if not FAILED else "FAIL", len(FAILED)))

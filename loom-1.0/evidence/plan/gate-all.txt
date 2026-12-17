@@ -1,11 +1,11 @@
 loomlint-plan: the Loom 1.1 plan gate set
 root: /workspace/github__kallaballa__Loom/loom-1.0
 
-[PASS] plan_anchors     58 logged, 8 proposed (D-58..D-65), all anchors resolve
+[PASS] plan_anchors     66 logged (D-0..D-65), D-58..D-65 ratified, all anchors resolve
 [PASS] plan_coverage    sections 1,2,3,4,5,6,7,8,9 covered; 2 DECLINED rows registered
 [PASS] plan_levels      every artifact matches its validation level
 [PASS] plan_milestones  9 milestones, all discharges resolve
-[PASS] plan_obligations 55 obligation rows well-formed, ids contiguous
+[PASS] plan_obligations 57 obligation rows well-formed, ids contiguous
 [PASS] plan_pointers    80 spec headings named; every pointer resolves
 
 summary: rules=6 pass=6 fail=0

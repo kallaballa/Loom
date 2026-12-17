@@ -125,19 +125,23 @@ predicate without a Lean toolchain, because that predicate's office is artifact
 presence, the axiom register and the one-artifact law, all Python-checkable),
 the register flip, the falsifier entry, the evidence regeneration — and
 observes the gate set accept it, all six rules green (`d01-correct-flip`). It
-then builds each of the eight deviations the protocol forbids — a green without
+then builds each of the nine deviations the protocol forbids — a green without
 its falsifier, a green still carrying `goal-red:`, a red with a premature
 falsifier, a red without its TDD red, a green without its `goal-green:` claim, a
-stale goal-evidence file, a silent green (register green, live red), and a
-tampered goal-evidence file — and observes the gate refuse every one, the
-witness rule reddening in each case. The drill is deterministic, its record is
-committed (`evidence/plan/m4-drill.txt`, `drills=9 pass=9 fail=0`), the
+stale goal-evidence file, a silent green (register green, live red), a tampered
+goal-evidence file, and a tampered corpus-evidence file on a root whose manifest
+was regenerated, where the live hash check cannot mask the vacancy — and
+observes the gate refuse every one, the witness rule reddening in each case.
+The drill is deterministic, its record is
+committed (`evidence/plan/m4-drill.txt`, `drills=10 pass=10 fail=0`), the
 determinism harness re-runs it byte-identically, and the independent check
 re-derives its expectations from scratch. The tampered-evidence drill is also
 the standing non-vacuity witness for every "committed evidence reproduced"
 check in the set: those comparisons read the committed file *before* the fresh
 run that would overwrite it, and the drill proves a tampered file reddens the
-witness.
+witness — `d09` for the goal evidence and `d10` for the corpus evidence, the
+latter on a root whose manifest was regenerated so the live hash check cannot
+mask the vacancy (F-M4-3's arm, §7).
 
 ## 3. The substrate, pinned before it exists
 
@@ -238,11 +242,11 @@ committed mutation that reddens exactly its own rule
 | `m4_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
 | `m4_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m4` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m4goals.py` *and* their observation lines in `evidence/plan/m4-goals.txt`; every goal carries at least one red and one green |
 | `m4_scope` | discharges are closed-world: every token is one of M4's five OBS ids or three exit clauses; every one of the eight is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m4-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7) |
-| `m4_witness` | the live audit: a fresh `m4goals.py` run reproduces `evidence/plan/m4-goals.txt` byte-for-byte (committed read before the fresh run, so the comparison cannot be vacuous) and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m4-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m4model --dump` run reproduces the committed rendering `evidence/plan/m4-dump.txt` byte-for-byte; `m4model` verifies the model against the spec, the F-M4-1/F-M4-2 pins and the ledger's M4 artifact rows; every file pinned by `evidence/plan/m4-manifest.txt` verifies live, sha256; the committed drill record holds the nine named scenarios in their expected shape and `drills=9 pass=9 fail=0`; and the M1, M2 and M3 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2 and M3 falsifier and drill records reproduced, the M3 corpus record at 11/11) |
+| `m4_witness` | the live audit: **every committed-evidence read is hoisted above the first fresh run (F-M4-3), so no reproduction comparison can be vacuous in any register state** — a fresh `m4goals.py` run reproduces `evidence/plan/m4-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m4-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m4model --dump` run reproduces the committed rendering `evidence/plan/m4-dump.txt` byte-for-byte; `m4model` verifies the model against the spec, the F-M4-1/F-M4-2 pins and the ledger's M4 artifact rows; every file pinned by `evidence/plan/m4-manifest.txt` verifies live, sha256; the committed drill record holds the ten named scenarios in their expected shape and `drills=10 pass=10 fail=0`; and the M1, M2 and M3 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2 and M3 falsifier and drill records reproduced, the M3 corpus record at 11/11) |
 | `m4_mutations` | `tools/m4plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red *and* its locality: a mutation that reddens other rules besides its own is a weak falsifier, and the committed evidence says so |
 
 The set carries the rest of the discipline unchanged: the protocol drill
-`tools/m4drill.py` (nine scenarios, one green acceptance and eight refusals,
+`tools/m4drill.py` (ten scenarios, one green acceptance and nine refusals,
 into `evidence/plan/m4-drill.txt`, rehearsing the manifest regeneration the
 live hash check demands whenever a pinned file changes); the determinism
 harness `tools/m4plan_determinism.py` (three lint runs, two working
@@ -297,6 +301,40 @@ now and will be refused until its predicate passes.
   itself; this plan's own gates are the plan-of-the-plan, validated by their
   own mutations. A register row for the validator would be circular; the
   falsifier suite is the boundary.
+- **Findings of the hardening audit, repaired in this delivery.** The
+  extension audit the discipline demands probed the delivered set's own
+  gate machinery with adversarial corruptions before extending it; it
+  found one real defect and one weakness, both repaired here and each
+  repair carrying a committed red arm:
+  - **F-M4-3 (vacuous committed read, real, latent).** The witness read
+    the committed falsifier evidence *after* the fresh `m4goals` run.
+    Today that is harmless — MG-012 fails fast, nothing rewrites the file
+    — but at M4 completion the exit-audit stack inside MG-012 runs the
+    falsifier suite, which rewrites `evidence/plan/m4-falsifiers.txt`, and
+    the comparison would compare fresh bytes against fresh bytes from
+    exactly that day on: a vacuity that switches on precisely when it
+    matters. The audit also *disproved* the same suspicion for the corpus
+    evidence: `m4model.run_corpus` writes nothing (only `--corpus` does),
+    so the corpus comparison was already non-vacuous, and the probe
+    proved it — a tampered corpus file on a root with a regenerated
+    manifest reddens the witness with `not reproduced`. **Repair:** every
+    committed-evidence read in `m4_witness` (goals, corpus, falsifiers,
+    dump, drill) is hoisted above the first fresh run, restoring the §6
+    claim for every comparison in every register state. **Arms:** the
+    committed test that tampers the corpus evidence on a
+    regenerated-manifest root and demands the `not reproduced` finding,
+    and the `d10` drill scenario, the standing non-vacuity witness of the
+    corpus reproduction check.
+  - **F-M4-4 (unre-derived refusal reason, hardening).** The independent
+    check verified each corpus input is refused and that its refusal line
+    carries the pinned law's *label*, but never re-derived the refusal's
+    *reason*: that the finding the pinned law names is present in the
+    from-scratch closure re-derivation. A mutant refused under the wrong
+    law was caught by the mirror (`UNPINNED`, a refused corpus run —
+    probed, proven), but the independent check would have agreed with an
+    evidence file edited to match any law. **Repair:** the independent
+    check now re-derives the reason for all five inputs, from its own
+    constants, and refuses a mismatch.
 - **CI is not a gate of this set.** No claim in this document or its evidence
   depends on a continuous-integration service; the validation surface is the
   committed tools, harnesses and independent check, all of which run
@@ -332,12 +370,14 @@ divergence); the duplicated §2.4 consequence paragraph and the retired
 `M4.1` pointer are recorded as F-M4-1 and F-M4-2, repairs declined, both
 pinned by the mirror; the model, the corpus and the mirror checker make every
 red observable today, each corpus refusal pinned to the law it violates; the
-protocol is rehearsed end to end by a nine-scenario drill that accepts the
-one correct transition and refuses all eight deviations; the exit audit is
+protocol is rehearsed end to end by a ten-scenario drill that accepts the
+one correct transition and refuses all nine deviations; the exit audit is
 gated on M3's own exit, keeping the 1.1 plan's total dependency order; and
 the whole is held to red-before-green, mutation locality, byte-identical
 determinism, a hash-pinned manifest and a from-scratch independent re-check
-whose committed-evidence comparisons are proven non-vacuous. The plan is
+whose committed-evidence comparisons are proven non-vacuous — the hardening
+audit's two findings (F-M4-3, F-M4-4) repaired with committed red arms, and
+the drill grown to ten scenarios to hold the repair evergreen. The plan is
 delivered red, by construction: its success condition is that implementing
 M4 turns it green, goal by goal, falsifier by falsifier, until the exit
 audit runs and the ledger's five rows stand at their levels — and the §2.4

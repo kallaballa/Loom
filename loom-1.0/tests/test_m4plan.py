@@ -316,6 +316,58 @@ class M4RedArms(unittest.TestCase):
             verdicts = _foreign_lint_verdicts(root, {"m4_witness"})
             self.assertEqual(verdicts[0]["verdict"], "fail")
 
+    def test_a_tampered_corpus_evidence_file_reddens_the_witness_even_with_a_regenerated_manifest(self):
+        """F-M4-3's non-vacuity arm: the reproduction comparison reads the
+        committed bytes before any fresh run, so a tampered corpus evidence
+        file reddens the witness even where the manifest was regenerated
+        and the live hash check cannot mask the vacancy."""
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m4-corpus.txt"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("law=", "lex=", 1),
+                encoding="utf-8",
+            )
+            from m4plan_determinism import MANIFEST_FILES
+
+            manifest = "".join(
+                "%s  %s\n" % (hashlib.sha256((root / rel).read_bytes()).hexdigest(), rel)
+                for rel in MANIFEST_FILES
+                if (root / rel).exists()
+            )
+            (root / "evidence/plan/m4-manifest.txt").write_text(manifest, encoding="utf-8")
+            verdicts = _foreign_lint_verdicts(root, {"m4_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+            self.assertTrue(
+                any("not reproduced" in x["detail"] for x in verdicts[0]["findings"]),
+                "the tampered corpus evidence did not redden the reproduction check",
+            )
+
+    def test_an_unpinned_corpus_refusal_reddens_the_corpus_run_and_the_witness(self):
+        """A corpus mutant refused under the wrong law is a refused corpus
+        run: the law pinning is load-bearing on both sides."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m4-corpus/obs-009-application-argument.tsv"
+            text = path.read_text(encoding="utf-8")
+            text = text.replace(
+                "discipline\targument\tapplication-allowed",
+                "discipline\targument\tbare-pattern-binder",
+            )
+            text = text.replace("wrapper\tverdict\trefused", "wrapper\tverdict\tadmitted")
+            path.write_text(text, encoding="utf-8")
+            out = subprocess.run(
+                [sys.executable, str(ROOT / "tools/m4model.py"), "--corpus", "--root", str(root)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(out.returncode, 0)
+            self.assertIn("UNPINNED", out.stdout)
+            verdicts = _foreign_lint_verdicts(root, {"m4_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+
     def test_a_tampered_falsifier_evidence_file_reddens_the_witness(self):
         with tempfile.TemporaryDirectory() as td:
             root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
@@ -428,7 +480,7 @@ class M4Pipeline(unittest.TestCase):
         )
         self.assertEqual(out.returncode, 0)
         self.assertIn("drill=d01-correct-flip result=PASS red_rules=0", out.stdout)
-        self.assertIn("summary: drills=9 pass=9 fail=0", out.stdout)
+        self.assertIn("summary: drills=10 pass=10 fail=0", out.stdout)
         committed = (ROOT / "evidence/plan/m4-drill.txt").read_text(encoding="utf-8")
         self.assertEqual(committed, out.stdout)
 

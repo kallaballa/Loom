@@ -31,6 +31,13 @@ EXPECTED_ARTIFACTS = {
     "OBS-018": "loomcore/Evaluator.lean",
     "OBS-045": "loomcore/Evaluator.lean",
 }
+PINNED_REASONS = {
+    "obs-009-application-argument.tsv": "discipline argument",
+    "obs-010-integer-measure.tsv": "soundness relation",
+    "obs-011-wrapper-admitted.tsv": "wrapper verdict",
+    "obs-018-scheduler-order.tsv": "emission order",
+    "obs-045-fuel-metering.tsv": "evaluator terminates",
+}
 PINNED_LAWS = {
     "obs-009-application-argument.tsv": "discipline-structural-only",
     "obs-010-integer-measure.tsv": "pattern-subterm-wellfounded",
@@ -282,12 +289,23 @@ def main():
     check("the committed model agrees with the spec's own sentences and the F-M4-1/F-M4-2 pins",
           spec_findings(rows) == [])
     refused = 0
+    reasons_ok = True
     corpus_files = sorted(p.name for p in (ROOT / "evidence/plan/m4-corpus").iterdir())
     for name in corpus_files:
         mrows = model_rows("evidence/plan/m4-corpus/" + name)
-        refused += 1 if (closure_findings(mrows) or spec_findings(mrows)) else 0
+        findings = closure_findings(mrows) + spec_findings(mrows)
+        refused += 1 if findings else 0
+        # F-M4-4's repair: the refusal's *reason* is re-derived, not just
+        # its label — the finding the pinned law names must be present in
+        # the from-scratch closure re-derivation, so a mutant refused under
+        # the wrong law (or an evidence file edited to match one) reddens
+        # the independent check, not only the mirror.
+        if not any(x.startswith(PINNED_REASONS[name]) for x in findings):
+            reasons_ok = False
     check("every corpus input is refused by the independent closure re-derivation",
           refused == len(corpus_files) and len(corpus_files) == 5)
+    check("every corpus refusal's reason matches its pinned law (re-derived)",
+          reasons_ok)
     corpus_ev = read("evidence/plan/m4-corpus.txt")
     check("the committed corpus evidence refuses all five inputs",
           "refused=5 accepted=0" in corpus_ev
@@ -362,15 +380,16 @@ def main():
     check("a fresh protocol drill is green (exit 0)", rc == 0)
     check("the committed m4-drill.txt is reproduced byte-for-byte (read before the run)",
           committed_d == drill_out)
-    check("the drill accepts the correct flip and refuses all eight deviations",
+    check("the drill accepts the correct flip and refuses all nine deviations",
           "drill=d01-correct-flip result=PASS red_rules=0" in drill_out
-          and "summary: drills=9 pass=9 fail=0" in drill_out)
+          and "summary: drills=10 pass=10 fail=0" in drill_out)
     drill_ids = [l.split()[0] for l in drill_out.splitlines() if l.startswith("drill=")]
-    check("the drill record names the nine committed scenarios in order",
+    check("the drill record names the ten committed scenarios in order",
           drill_ids == ["drill=" + d for d in (
               "d01-correct-flip", "d02-green-without-falsifier", "d03-green-keeping-goal-red",
               "d04-red-with-premature-falsifier", "d05-red-without-goal-red", "d06-green-without-goal-green",
-              "d07-stale-goal-evidence", "d08-silent-green", "d09-tampered-goal-evidence")])
+              "d07-stale-goal-evidence", "d08-silent-green", "d09-tampered-goal-evidence",
+              "d10-tampered-corpus-evidence")])
     committed_u = (EVIDENCE / "m4-dump.txt").read_text(encoding="utf-8")
     rc, dump_out = fresh(["tools/m4model.py", "--dump"])
     check("a fresh m4model dump run is green and the committed m4-dump.txt is reproduced byte-for-byte",

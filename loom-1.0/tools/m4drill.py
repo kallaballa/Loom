@@ -12,13 +12,15 @@ one-artifact law, all Python-checkable), the full transition M4's
 implementation will actually perform, and observes the gate accept it —
 then builds each protocol deviation and observes the gate refuse it.
 
-Nine drills: d01 proves a correctly executed flip is accepted green by
+Ten drills: d01 proves a correctly executed flip is accepted green by
 all six rules; d02..d09 prove the gate refuses a green without its
 falsifier, a green still carrying goal-red, a red with a premature
 falsifier, a red without its TDD red, a green without its goal-green
 claim, a stale goal-evidence file, a silent green (register green, live
-red), and a tampered goal-evidence file (the non-vacuity witness of the
-reproduction checks).
+red), and a tampered goal-evidence file; d10 proves the gate refuses a
+tampered corpus-evidence file on a root whose manifest was regenerated,
+where the live hash check cannot mask the vacancy — the standing
+non-vacuity witness of the corpus reproduction check (F-M4-3's arm).
 
 Writes evidence/plan/m4-drill.txt. Exits 1 if any drill disagrees with
 its expectation. Deterministic: fixed detail strings, sorted output.
@@ -191,6 +193,13 @@ def lint_verdicts(root):
     return sorted(r["rule"] for r in results if r["verdict"] == "fail")
 
 
+def tamper_corpus_evidence(root):
+    path = root / "evidence" / "plan" / "m4-corpus.txt"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("law=", "lex=", 1), encoding="utf-8")
+    return root
+
+
 def tamper_goal_evidence(root):
     path = root / "evidence/plan/m4-goals.txt"
     text = path.read_text(encoding="utf-8")
@@ -276,6 +285,17 @@ DRILLS = [
         "a correct flip with the committed goal evidence tampered after regeneration",
         "refuse",
         lambda r: tamper_goal_evidence(
+            regen(
+                add_goal_falsifier(flip_register(make_loomcore(r))),
+                falsify=True, goals=True, corpus=True,
+            )
+        ),
+    ),
+    (
+        "d10-tampered-corpus-evidence",
+        "a correct flip with the committed corpus evidence tampered after regeneration",
+        "refuse",
+        lambda r: tamper_corpus_evidence(
             regen(
                 add_goal_falsifier(flip_register(make_loomcore(r))),
                 falsify=True, goals=True, corpus=True,

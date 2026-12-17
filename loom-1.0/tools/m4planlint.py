@@ -40,8 +40,8 @@ Rules (alphabetical):
                  reproduces the committed rendering of the model; the
                  mirror verifies the model against the spec and the
                  ledger's M4 artifact rows; every file pinned by the m4
-                 manifest verifies live (sha256); the committed drill
-                 record holds the nine named scenarios in their expected
+                 manifest verifies live (sha256); every committed-evidence read is hoisted above the first fresh run (F-M4-3); the committed drill
+                 record holds the ten named scenarios in their expected
                  shape; and the M1, M2 and M3 plans' committed evidence
                  still holds.
   m4_mutations   tools/m4plan_mutations.py carries exactly one committed
@@ -108,6 +108,7 @@ DRILL_SCENARIOS = [
     ("d07-stale-goal-evidence", "RED-EXPECTED"),
     ("d08-silent-green", "RED-EXPECTED"),
     ("d09-tampered-goal-evidence", "RED-EXPECTED"),
+    ("d10-tampered-corpus-evidence", "RED-EXPECTED"),
 ]
 
 
@@ -602,7 +603,22 @@ def _hash_ok(ctx, rel, count):
 def rule_m4_witness(ctx):
     f = []
 
-    committed = ctx._read("evidence/plan/m4-goals.txt")
+    # F-M4-3's repair: every committed-evidence read happens before the
+    # first fresh run. The fresh m4goals run is not innocent — MG-011's
+    # predicate exercises the mirror and, once M4 completes, MG-012's
+    # exit-audit stack runs the falsifier suite, which rewrites
+    # evidence/plan/m4-falsifiers.txt — so a committed read placed after
+    # it would compare fresh bytes against fresh bytes and could never
+    # fail. Hoisted here, each comparison reads bytes no fresh run of this
+    # gate has overwritten, in every register state.
+    committed_goals = ctx._read("evidence/plan/m4-goals.txt")
+    committed_corpus = ctx._read("evidence/plan/m4-corpus.txt")
+    committed_falsifiers = ctx._read("evidence/plan/m4-falsifiers.txt")
+    falsifiers = _lines(ctx, "evidence/plan/m4-falsifiers.txt")
+    committed_dump = ctx._read("evidence/plan/m4-dump.txt")
+    committed_drill = ctx._read("evidence/plan/m4-drill.txt")
+
+    committed = committed_goals
     rc, out = _fresh(ctx, ["tools/m4goals.py", str(ctx.root)])
     if committed is None:
         f.append(Finding("evidence/plan/m4-goals.txt", "the committed goal evidence is missing"))
@@ -616,7 +632,7 @@ def rule_m4_witness(ctx):
     if "state_mismatches=0" not in out:
         f.append(Finding("tools/m4goals.py", "the live observation disagrees with the register's state column"))
 
-    committed = ctx._read("evidence/plan/m4-corpus.txt")
+    committed = committed_corpus
     rc, out = _fresh(ctx, ["tools/m4model.py", "--corpus", "--root", str(ctx.root)])
     if rc != 0 or "refused=5 accepted=0" not in out:
         f.append(Finding("tools/m4model.py", "the corpus run does not refuse all five inputs (exit %d)" % rc))
@@ -633,7 +649,6 @@ def rule_m4_witness(ctx):
 
     goal_mut = load_module(ctx.root, "tools/m4goal_mutations.py")
     goal_ids = [m[1] for m in (goal_mut.GOAL_MUTATIONS if goal_mut else [])]
-    falsifiers = _lines(ctx, "evidence/plan/m4-falsifiers.txt")
     for lineno, cols in ctx.rows:
         if len(cols) != 8:
             continue
@@ -662,7 +677,7 @@ def rule_m4_witness(ctx):
         "summary: mutations=%d red_observed=%d not_observed=0 locality_exact=%d locality_violations=0"
         % (expected_red, expected_red, expected_red)
     )
-    committed = ctx._read("evidence/plan/m4-falsifiers.txt")
+    committed = committed_falsifiers
     if committed is None:
         f.append(Finding("evidence/plan/m4-falsifiers.txt", "the committed falsifier evidence is missing"))
     elif expected_line not in committed:
@@ -684,7 +699,7 @@ def rule_m4_witness(ctx):
                     )
                 )
 
-    committed = ctx._read("evidence/plan/m4-dump.txt")
+    committed = committed_dump
     rc, out = _fresh(ctx, ["tools/m4model.py", "--dump", "--root", str(ctx.root)])
     if committed is None:
         f.append(Finding("evidence/plan/m4-dump.txt", "the committed dump rendering is missing"))
@@ -705,7 +720,7 @@ def rule_m4_witness(ctx):
                 )
             )
 
-    committed = ctx._read("evidence/plan/m4-drill.txt")
+    committed = committed_drill
     if committed is None:
         f.append(Finding("evidence/plan/m4-drill.txt", "the committed drill record is missing"))
     else:
@@ -717,8 +732,8 @@ def rule_m4_witness(ctx):
                 f.append(Finding("evidence/plan/m4-drill.txt", "the %s line does not record a green acceptance" % did))
             elif expect == "RED-EXPECTED" and ("result=RED-EXPECTED" not in line or "m4_witness" not in line):
                 f.append(Finding("evidence/plan/m4-drill.txt", "the %s line does not record a witness refusal" % did))
-        if "summary: drills=9 pass=9 fail=0" not in committed:
-            f.append(Finding("evidence/plan/m4-drill.txt", "the committed drill record is not 9/9"))
+        if "summary: drills=10 pass=10 fail=0" not in committed:
+            f.append(Finding("evidence/plan/m4-drill.txt", "the committed drill record is not 10/10"))
 
     for rel, count in (
         ("evidence/plan/m1-manifest.txt", 10),

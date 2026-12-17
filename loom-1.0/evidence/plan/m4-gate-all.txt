@@ -1,0 +1,11 @@
+loomlint-m4plan: the Loom 1.1 M4 plan gate set
+root: /workspace/github__kallaballa__Loom/loom-1.0
+
+[PASS] m4_anchors     5 obligations, 12 micro-goals, 3 exit clauses; all anchors resolve; the divergence pinned empty
+[PASS] m4_goals       12 micro-goal rows well-formed, ids contiguous
+[PASS] m4_mutations   6 committed mutations, one per rule
+[PASS] m4_ordering    every red and green locator resolves; reds are committed evidence
+[PASS] m4_scope       8 commitments discharged, 24 pinned files reached
+[PASS] m4_witness     5 discharged rows audited; goal evidence, corpus, model and the M1/M2/M3 records verified live
+
+summary: rules=6 pass=6 fail=0

@@ -1,0 +1,26 @@
+loom-m4plan-determinism: the M4 plan gate set, deterministically reproduced
+
+m4planlint sha256: 55b5b30cedfe3a674557ed639168b028abc275a163f6356028bacf51da7902f4
+m4plan_falsify sha256: d87ec3a935d5410654da841f3d16d20cbc618c87debbf5c49e17c7e603221031
+m4goals sha256: 06da4ff5f0295548aae0024625e50cb5fd93cab0a1639bc7d5df92c7f3300b3b
+m4model corpus sha256: f6974f617e468351a4d62fdf619ca152272b4dc5dc345e64504235cabed37bc5
+m4model dump sha256: aeaf46f40dc89d329c3822b4c2a1deb29fb2f6217a4685d32ef5d4841b6cf91e
+m4drill sha256: bc4324c0fefb4ea96844c214e12cbb2265bfcf8dbb4d82ebbbe75fd84c3332ed
+
+OK   m4planlint runs 1..3 identical (cwd=project)
+OK   m4planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m4-gate-all.txt reproduced by a fresh run
+OK   m4plan_falsify runs 1..2 identical
+OK   committed m4-falsifiers.txt reproduced by a fresh run
+OK   m4goals runs 1..2 identical
+OK   committed m4-goals.txt reproduced by a fresh run
+OK   m4model corpus run 1..2 identical
+OK   committed m4-corpus.txt reproduced by a fresh run
+OK   m4model dump run 1..2 identical
+OK   committed m4-dump.txt reproduced by a fresh run
+OK   m4drill runs 1..2 identical
+OK   committed m4-drill.txt reproduced by a fresh run
+OK   m4 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m4-manifest.txt, 24 files
+
+manifest: 24 files hash-pinned in evidence/plan/m4-manifest.txt
+summary: checks=14 pass=14 fail=0

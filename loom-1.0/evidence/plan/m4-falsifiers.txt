@@ -1,0 +1,11 @@
+loom-m4plan-falsify: one committed mutation per m4planlint rule, one falsifier per green goal
+
+rule=m4_anchors mutation="repoint the M4 plan's first OBS-009 cite to the nonexistent OBS-099" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m4_goals mutation="point MG-002's test at the nonexistent tests/nonexistent.py" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m4_ordering mutation="repoint MG-001's corpus red at the nonexistent obs-009-nonexistent.tsv" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m4_scope mutation="corrupt MG-001's discharge to OBS-055, which is outside M4's five" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m4_witness mutation="flip MG-011's state to red while its live predicate is green" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m4_mutations mutation="rename the committed m4_scope mutation so no mutation names it" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-011 mutation="corrupt the committed model's wrapper verdict to admitted" RED-OBSERVED verdict=FAIL locality=EXACT
+
+summary: mutations=7 red_observed=7 not_observed=0 locality_exact=7 locality_violations=0

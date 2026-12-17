@@ -75,6 +75,32 @@ EXPECTED_CELLS = {
     ("typing", "preserved"): "yes",
     ("typing", "checker"): "statics-decidables",
 }
+EXPECTED_MANIFEST = tuple(sorted((
+    "loom-1.1-M5-plan.md",
+    "evidence/plan/m5-microgoals.tsv",
+    "evidence/plan/m5-model.tsv",
+    "evidence/plan/m5-corpus/obs-025-copy-constructor.tsv",
+    "evidence/plan/m5-corpus/obs-028-hygiene-escape.tsv",
+    "evidence/plan/m5-corpus/obs-031-row-canonicalised.tsv",
+    "evidence/plan/m5-corpus/obs-036-fourth-modifier.tsv",
+    "evidence/plan/m5-corpus/obs-053-pointer-drift.tsv",
+    "evidence/plan/m5-corpus.txt",
+    "evidence/plan/m5-dump.txt",
+    "evidence/plan/m5-goals.txt",
+    "evidence/plan/m5-gate-all.txt",
+    "evidence/plan/m5-falsifiers.txt",
+    "tools/m5model.py",
+    "tools/m5goals.py",
+    "tools/m5planlint.py",
+    "tools/m5plan_mutations.py",
+    "tools/m5goal_mutations.py",
+    "tools/m5plan_falsify.py",
+    "tools/m5plan_determinism.py",
+    "tools/m5drill.py",
+    "validation/m5_independent_check.py",
+    "tests/test_m5plan.py",
+    "evidence/plan/m5-drill.txt",
+)))
 
 
 def check(name, ok):
@@ -145,12 +171,21 @@ def _d(rows):
 
 
 def closure_findings(rows):
-    """The model's elaboration laws, re-derived independently."""
+    """The model's elaboration laws, re-derived independently — including
+    the F-M5-3 closed world: every cell is a known schema cell, no
+    duplicates, so a mutant cannot evade by addition."""
     f = []
     d = _d(rows)
     for (kind, key), expected in EXPECTED_CELLS.items():
         if d.get(kind, {}).get(key) != expected:
             f.append("%s %s %r" % (kind, key, d.get(kind, {}).get(key)))
+    seen = set()
+    for kind, key, _value in rows:
+        if (kind, key) not in EXPECTED_CELLS:
+            f.append("unknown cell %s %s" % (kind, key))
+        elif (kind, key) in seen:
+            f.append("duplicate cell %s %s" % (kind, key))
+        seen.add((kind, key))
     return f
 
 
@@ -396,16 +431,16 @@ def main():
     check("a fresh protocol drill is green (exit 0)", rc == 0)
     check("the committed m5-drill.txt is reproduced byte-for-byte (read before the run)",
           committed_d == drill_out)
-    check("the drill accepts the correct flip and refuses all nine deviations",
+    check("the drill accepts the correct flip and refuses all ten deviations",
           "drill=d01-correct-flip result=PASS red_rules=0" in drill_out
-          and "summary: drills=10 pass=10 fail=0" in drill_out)
+          and "summary: drills=11 pass=11 fail=0" in drill_out)
     drill_ids = [l.split()[0] for l in drill_out.splitlines() if l.startswith("drill=")]
-    check("the drill record names the ten committed scenarios in order",
+    check("the drill record names the eleven committed scenarios in order",
           drill_ids == ["drill=" + d for d in (
               "d01-correct-flip", "d02-green-without-falsifier", "d03-green-keeping-goal-red",
               "d04-red-with-premature-falsifier", "d05-red-without-goal-red", "d06-green-without-goal-green",
               "d07-stale-goal-evidence", "d08-silent-green", "d09-tampered-goal-evidence",
-              "d10-tampered-corpus-evidence")])
+              "d10-tampered-corpus-evidence", "d11-shrunk-manifest")])
     committed_u = (EVIDENCE / "m5-dump.txt").read_text(encoding="utf-8")
     rc, dump_out = fresh(["tools/m5model.py", "--dump"])
     check("a fresh m5model dump run is green and the committed m5-dump.txt is reproduced byte-for-byte",
@@ -463,6 +498,55 @@ def main():
             if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
                 ok = False
         check("the %s manifest verifies (sha256, %d files)" % (name, count), ok)
+    m5_paths = tuple(sorted(entry.split("  ", 1)[1] for entry in read("evidence/plan/m5-manifest.txt").splitlines()))
+    check("the m5 manifest's file set is exactly the closure of the M5 set (re-derived)",
+          m5_paths == EXPECTED_MANIFEST)
+
+    # --- locator closure, re-derived (F-M5-5) -------------------------------
+    universe = set()
+    for rel in (
+        "evidence/plan/m5-manifest.txt",
+        "evidence/plan/manifest.txt",
+        "evidence/plan/m1-manifest.txt",
+        "evidence/plan/m2-manifest.txt",
+        "evidence/plan/m3-manifest.txt",
+        "evidence/plan/m4-manifest.txt",
+        "evidence/manifest.txt",
+    ):
+        for line in read(rel).splitlines():
+            if "  " in line:
+                universe.add(line.split("  ", 1)[1])
+    unpinned = []
+
+    def _target(loc):
+        if loc.startswith(("corpus:", "evidence:", "tool:")):
+            return loc.split(":", 1)[1]
+        if loc.startswith("test:"):
+            loc = loc[len("test:"):]
+        if "::" in loc:
+            return loc.split("::")[0]
+        return {
+            "mutation-goal:": "tools/m5goal_mutations.py",
+            "mutation-m5:": "tools/m5plan_mutations.py",
+            "goal-red:": "tools/m5goals.py",
+            "goal-green:": "tools/m5goals.py",
+            "rule-m5:": "tools/m5planlint.py",
+            "rule-plan:": "tools/planlint.py",
+            "rule-m2:": "tools/m2planlint.py",
+            "rule-m3:": "tools/m3planlint.py",
+            "rule-m4:": "tools/m4planlint.py",
+        }.get(loc.split(":")[0] + ":", None) if ":" in loc else None
+
+    for g in goals:
+        for cell in (g[1], g[2]):
+            for loc_ in cell.split():
+                target = _target(loc_)
+                if target is not None and target not in universe:
+                    unpinned.append("%s: %s" % (g[0], loc_))
+        test_file = g[4].split("::")[0] if "::" in g[4] else g[4]
+        if test_file not in universe:
+            unpinned.append("%s: test %s" % (g[0], test_file))
+    check("every register locator names a file some committed manifest pins", not unpinned)
 
     # --- the parent sets, through their committed records ------------------
     for rel in (

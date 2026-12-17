@@ -67,7 +67,10 @@ as a machine-readable model, `evidence/plan/m5-model.tsv`, verified against the 
 escape hatch, the row's non-canonicalisation and source order, the layout modifier
 closure, order and disjoint precedence, the cross-document table's twelve concepts, six
 pointer decisions and pointer consistency, the round-trip property, and the typing
-preservation claim), and commits one falsifier input per discharged OBS row in
+preservation claim — and, since the hardening audit of this delivery, the model's own
+*closed world*: a row whose cell the schema does not name, and any duplicate cell, are
+findings, so a corpus mutant cannot evade the mirror by *addition*), and commits one
+falsifier input per discharged OBS row in
 `evidence/plan/m5-corpus/`. The mirror is *not* the normative artifact — the Lean
 definitions are, at V3, the level D-59 assigns — but it is what makes the red side of
 every goal observable today: each corpus mutant is refused now by the mirror checker, and
@@ -121,23 +124,26 @@ predicate without a Lean toolchain, because that predicate's office is artifact
 presence, the axiom register and the F-M5-1 artifact pin, all Python-checkable),
 the register flip, the falsifier entry, the evidence regeneration — and
 observes the gate set accept it, all six rules green (`d01-correct-flip`). It
-then builds each of the nine deviations the protocol forbids — a green without
-its falsifier, a green still carrying `goal-red:`, a red with a premature
-falsifier, a red without its TDD red, a green without its `goal-green:` claim, a
-stale goal-evidence file, a silent green (register green, live red), a tampered
-goal-evidence file, and a tampered corpus-evidence file on a root whose manifest
-was regenerated, where the live hash check cannot mask the vacancy — and
-observes the gate refuse every one, the witness rule reddening in each case.
-The drill is deterministic, its record is committed
-(`evidence/plan/m5-drill.txt`, `drills=10 pass=10 fail=0`), the determinism
-harness re-runs it byte-identically, and the independent check re-derives its
-expectations from scratch. The tampered-evidence drill is also the standing
-non-vacuity witness for every "committed evidence reproduced" check in the set
-(F-M4-3's arm, inherited): those comparisons read the committed file *before*
-the fresh run that would overwrite it, and the drill proves a tampered file
+then builds each of the ten deviations the protocol and the hardening audit
+forbid — a green without its falsifier, a green still carrying `goal-red:`, a
+red with a premature falsifier, a red without its TDD red, a green without its
+`goal-green:` claim, a stale goal-evidence file, a silent green (register
+green, live red), a tampered goal-evidence file, a tampered corpus-evidence
+file on a root whose manifest was regenerated, where the live hash check
+cannot mask the vacancy, and a manifest with one entry removed on a correctly
+flipped root, where the set re-derivation of the hardening audit must refuse
+the shrunk pin (`d11-shrunk-manifest`) — and observes the gate refuse every
+one, the witness rule reddening in each case. The drill is deterministic,
+its record is committed (`evidence/plan/m5-drill.txt`,
+`drills=11 pass=11 fail=0`), the determinism harness re-runs it
+byte-identically, and the independent check re-derives its expectations from
+scratch. The tampered-evidence drills are also the standing non-vacuity
+witness for every "committed evidence reproduced" check in the set (F-M4-3's
+arm, inherited): those comparisons read the committed file *before* the
+fresh run that would overwrite it, and the drill proves a tampered file
 reddens the witness — `d09` for the goal evidence and `d10` for the corpus
-evidence, the latter on a root whose manifest was regenerated so the live hash
-check cannot mask the vacancy.
+evidence, the latter on a root whose manifest was regenerated so the live
+hash check cannot mask the vacancy.
 
 ## 3. The substrate, pinned before it exists
 
@@ -244,7 +250,7 @@ committed mutation that reddens exactly its own rule
 | `m5_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
 | `m5_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m5` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m5goals.py` *and* their observation lines in `evidence/plan/m5-goals.txt`; every goal carries at least one red and one green |
 | `m5_scope` | discharges are closed-world: every token is one of M5's five OBS ids or three exit clauses; every one of the eight is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m5-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7) |
-| `m5_witness` | the live audit: **every committed-evidence read is hoisted above the first fresh run (the F-M4-3 discipline, inherited)**, so no reproduction comparison can be vacuous in any register state — a fresh `m5goals.py` run reproduces `evidence/plan/m5-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m5-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m5model --dump` run reproduces the committed rendering `evidence/plan/m5-dump.txt` byte-for-byte; `m5model` verifies the model against the spec, the F-M5-1/F-M5-2 pins and the ledger's M5 artifact rows; every file pinned by `evidence/plan/m5-manifest.txt` verifies live, sha256; the committed drill record holds the ten named scenarios in their expected shape and `drills=10 pass=10 fail=0`; and the M1, M2, M3 and M4 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2, M3 and M4 falsifier, corpus and drill records reproduced) |
+| `m5_witness` | the live audit: **every committed-evidence read is hoisted above the first fresh run (the F-M4-3 discipline, inherited)**, so no reproduction comparison can be vacuous in any register state — a fresh `m5goals.py` run reproduces `evidence/plan/m5-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m5-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m5model --dump` run reproduces the committed rendering `evidence/plan/m5-dump.txt` byte-for-byte; `m5model` verifies the model against the spec, the F-M5-1/F-M5-2 pins and the ledger's M5 artifact rows; every file pinned by `evidence/plan/m5-manifest.txt` verifies live, sha256; **the manifest's file set is re-derived against the pinned closure `tools/m5plan_determinism.py` carries, so a shrunk or grown manifest is a refused witness (F-M5-4)**; **every file a register locator names is pinned by some committed manifest of the set, so a green claim cannot cite silently-drifting unpinned evidence (F-M5-5)**; the committed drill record holds the eleven named scenarios in their committed order and `drills=11 pass=11 fail=0`; and the M1, M2, M3 and M4 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2, M3 and M4 falsifier, corpus and drill records reproduced) |
 | `m5_mutations` | `tools/m5plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red *and* its locality: a mutation that reddens other rules besides its own is a weak falsifier, and the committed evidence says so |
 
 The set carries the rest of the discipline unchanged: the protocol drill
@@ -303,6 +309,49 @@ now and will be refused until its predicate passes.
   itself; this plan's own gates are the plan-of-the-plan, validated by their
   own mutations. A register row for the validator would be circular; the
   falsifier suite is the boundary.
+- **Findings of the hardening audit, repaired in this delivery.** The
+  extension audit the discipline demands probed the delivered set's own gate
+  machinery with adversarial corruptions before extending it; it found two
+  real defects and one one-directional check, all three repaired here and
+  each repair carrying a committed red arm:
+  - **F-M5-3 (corpus evasion by addition, real, latent).** The mirror's
+    model check verified only the expected cells: a corpus mutant that
+    *prepended* a contradicting row was silently accepted (the original cell
+    last-wins in the lookup, and the probed corruption passed the mirror
+    green), and unknown-kind junk rows were accepted with it — the corpus
+    mechanism could be evaded by addition rather than corruption. **Repair:**
+    the model is closed-world — a row whose `(kind, key)` the schema does not
+    name, and any duplicate cell, are findings. **Arms:** the committed tests
+    that prepend a contradicting row, append an unknown kind and duplicate a
+    cell, each demanding the mirror's refusal. *Cross-set note:* the M4
+    mirror (`tools/m4model.py`) carries the same weakness; its repair belongs
+    to M4's own closed office and is declined here, recorded for the owner.
+  - **F-M5-4 (manifest shrinkage silently repaired, not observed red,
+    real, latent).** The witness verified every *present* manifest entry's
+    hash but re-derived nothing about the manifest's *file set*: removing an
+    entry left the gate green on a shrunk manifest (probed green), and the
+    determinism harness silently regenerated the manifest instead of
+    reddening — a pin could vanish between runs with no observation. **Repair:**
+    the witness re-derives the manifest's set against the closure
+    `tools/m5plan_determinism.py` carries (`MANIFEST_FILES`), refusing both
+    omissions and additions. **Arms:** the committed tests that remove and
+    that add a manifest entry, each demanding the witness's refusal, and the
+    `d11-shrunk-manifest` drill scenario — the drill grown to eleven
+    scenarios to hold the repair evergreen.
+  - **F-M5-5 (locator closure, one-directional check, hardening).** `m5_scope`
+    verified that every pinned file is reached by some locator, but nothing
+    verified the reverse: a register row could cite any existing file, and no
+    rule required the citation to be pinned — cited evidence could drift
+    silently outside every manifest (probed green). **Repair:** the witness
+    holds locator closure: every file a register locator names — corpus
+    inputs, `evidence:`/`tool:` paths, the `test:` files and the tool files
+    the `rule-*`/`goal-*`/`mutation-*` locators map to — must be pinned by
+    some committed manifest of the set (the m5 manifest, the parent plan
+    manifests, or the 1.0 evidence manifest); the artifact column is exempt,
+    because red rows name future `loomcore/` files the manifest pins at M5
+    exit. **Arms:** the committed test that cites an unpinned file and demands
+    the witness's refusal, and the committed positive test that every locator
+    of the delivered register is pinned.
 - **The OBS-036 artifact divergence is recorded, not healed.** F-M5-1 is a
   fact about two closed documents; this plan takes the ledger's side (D-60)
   and refuses to guess whether the owner will repair the ratified plan's
@@ -354,7 +403,12 @@ and refuses all nine deviations; the exit audit is gated on M4's own exit,
 keeping the 1.1 plan's total dependency order; and the whole is held to
 red-before-green, mutation locality, byte-identical determinism, a
 hash-pinned manifest and a from-scratch independent re-check whose
-committed-evidence comparisons are proven non-vacuous. The plan is delivered
+committed-evidence comparisons are proven non-vacuous; and the hardening
+audit's three findings (F-M5-3, F-M5-4, F-M5-5) repaired with committed red
+arms, the mirror's model closed under addition, the manifest's file set
+re-derived on every run, locator closure held over the whole register, and
+the drill grown to eleven scenarios to hold the repairs evergreen. The plan
+is delivered
 red, by construction: its success condition is that implementing M5 turns it
 green, goal by goal, falsifier by falsifier, until the exit audit runs and
 the ledger's five rows stand at their levels — and the surface-to-Core map

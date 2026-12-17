@@ -113,6 +113,7 @@ DRILL_SCENARIOS = [
     ("d08-silent-green", "RED-EXPECTED"),
     ("d09-tampered-goal-evidence", "RED-EXPECTED"),
     ("d10-tampered-corpus-evidence", "RED-EXPECTED"),
+    ("d11-shrunk-manifest", "RED-EXPECTED"),
 ]
 
 
@@ -151,6 +152,8 @@ class Ctx:
         self._table_m5 = None
         self._m5_manifest = None
         self._plan_manifest = None
+        self._pinning_universe = None
+        self._manifest_files = None
         self._planlint = None
         self._m2planlint = None
         self._m3planlint = None
@@ -267,6 +270,41 @@ class Ctx:
                         entries.append((rel, ok))
             self._plan_manifest = entries
         return self._plan_manifest
+
+    @property
+    def manifest_files(self):
+        """The manifest's committed file set, re-derived: the pinned
+        tools/m5plan_determinism.py carries the closure (MANIFEST_FILES),
+        so the witness can refuse a manifest that shrank or grew (F-M5-4)."""
+        if self._manifest_files is None:
+            mod = load_module(self.root, "tools/m5plan_determinism.py")
+            self._manifest_files = set(getattr(mod, "MANIFEST_FILES", ()))
+        return self._manifest_files
+
+    @property
+    def pinning_universe(self):
+        """Every path pinned by any committed manifest of the set: the
+        m5 manifest, the parent plan manifests (M1-M4) and the 1.0
+        evidence manifest. Locator closure (F-M5-5) holds over this
+        universe: a register row may not cite a file no manifest pins."""
+        if self._pinning_universe is None:
+            universe = set()
+            for rel in (
+                "evidence/plan/m5-manifest.txt",
+                "evidence/plan/manifest.txt",
+                "evidence/plan/m1-manifest.txt",
+                "evidence/plan/m2-manifest.txt",
+                "evidence/plan/m3-manifest.txt",
+                "evidence/plan/m4-manifest.txt",
+                "evidence/manifest.txt",
+            ):
+                text = self._read(rel)
+                if text:
+                    for line in text.splitlines():
+                        if "  " in line:
+                            universe.add(line.split("  ", 1)[1])
+            self._pinning_universe = universe
+        return self._pinning_universe
 
     @property
     def planlint(self):
@@ -734,6 +772,84 @@ def rule_m5_witness(ctx):
                 )
             )
 
+    # F-M5-4's repair: the manifest's file set is re-derived, not just its
+    # entries' hashes — a manifest that shrank (or grew) is a refused
+    # witness, and the determinism harness's silent regeneration can no
+    # longer mask the removal of a pin.
+    pinned_set = {rel for rel, _ok in ctx.m5_manifest}
+    expected_set = ctx.manifest_files
+    missing = sorted(expected_set - pinned_set)
+    extra = sorted(pinned_set - expected_set)
+    if missing:
+        f.append(
+            Finding(
+                "evidence/plan/m5-manifest.txt",
+                "the manifest is missing %d pinned file(s): %s"
+                % (len(missing), ", ".join(missing)),
+            )
+        )
+    if extra:
+        f.append(
+            Finding(
+                "evidence/plan/m5-manifest.txt",
+                "the manifest pins %d file(s) no closure names: %s"
+                % (len(extra), ", ".join(extra)),
+            )
+        )
+
+    # F-M5-5's repair: locator closure — every file a register locator
+    # names (and the rule-* tool files it maps to) is pinned by some
+    # committed manifest of the set, so a green claim cannot cite evidence
+    # that no manifest pins and that can therefore drift silently. The
+    # artifact column is exempt: red rows name future loomcore/ files,
+    # pinned at M5 exit when the manifest grows to hold them.
+    def _locator_target(loc_):
+        if loc_.startswith(("corpus:", "evidence:", "tool:")):
+            return loc_.split(":", 1)[1]
+        if loc_.startswith("test:"):
+            loc_ = loc_[len("test:"):]
+        if "::" in loc_:
+            return loc_.split("::")[0]
+        mapped = {
+            "mutation-goal:": "tools/m5goal_mutations.py",
+            "mutation-m5:": "tools/m5plan_mutations.py",
+            "goal-red:": "tools/m5goals.py",
+            "goal-green:": "tools/m5goals.py",
+            "rule-m5:": "tools/m5planlint.py",
+            "rule-plan:": "tools/planlint.py",
+            "rule-m2:": "tools/m2planlint.py",
+            "rule-m3:": "tools/m3planlint.py",
+            "rule-m4:": "tools/m4planlint.py",
+        }
+        for prefix, path in mapped.items():
+            if loc_.startswith(prefix):
+                return path
+        return None
+
+    for lineno, cols in ctx.rows:
+        if len(cols) != 8:
+            continue
+        loc = "%s:%d" % (GOALS, lineno)
+        for cell in (cols[1], cols[2]):
+            for loc_ in cell.split():
+                target = _locator_target(loc_)
+                if target is not None and target not in ctx.pinning_universe:
+                    f.append(
+                        Finding(
+                            loc,
+                            "%s's locator %s names %s, which no committed manifest pins"
+                            % (cols[0], loc_, target),
+                        )
+                    )
+        test_file = cols[4].split("::")[0] if "::" in cols[4] else cols[4]
+        if test_file not in ctx.pinning_universe:
+            f.append(
+                Finding(
+                    loc,
+                    "%s's test file %s is pinned by no committed manifest" % (cols[0], test_file),
+                )
+            )
+
     committed = committed_drill
     if committed is None:
         f.append(Finding("evidence/plan/m5-drill.txt", "the committed drill record is missing"))
@@ -746,8 +862,21 @@ def rule_m5_witness(ctx):
                 f.append(Finding("evidence/plan/m5-drill.txt", "the %s line does not record a green acceptance" % did))
             elif expect == "RED-EXPECTED" and ("result=RED-EXPECTED" not in line or "m5_witness" not in line):
                 f.append(Finding("evidence/plan/m5-drill.txt", "the %s line does not record a witness refusal" % did))
-        if "summary: drills=10 pass=10 fail=0" not in committed:
-            f.append(Finding("evidence/plan/m5-drill.txt", "the committed drill record is not 10/10"))
+        drill_order = [
+            l.split()[0][len("drill="):]
+            for l in committed.splitlines()
+            if l.startswith("drill=")
+        ]
+        if drill_order != [d for d, _e in DRILL_SCENARIOS]:
+            f.append(
+                Finding(
+                    "evidence/plan/m5-drill.txt",
+                    "the drill record's scenario order %r is not the committed order"
+                    % drill_order,
+                )
+            )
+        if "summary: drills=11 pass=11 fail=0" not in committed:
+            f.append(Finding("evidence/plan/m5-drill.txt", "the committed drill record is not 11/11"))
 
     for rel, count in (
         ("evidence/plan/m1-manifest.txt", 10),

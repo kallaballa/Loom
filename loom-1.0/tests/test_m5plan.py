@@ -521,9 +521,174 @@ class M5PipelineDrill(unittest.TestCase):
         )
         self.assertEqual(out.returncode, 0)
         self.assertIn("drill=d01-correct-flip result=PASS red_rules=0", out.stdout)
-        self.assertIn("summary: drills=10 pass=10 fail=0", out.stdout)
+        self.assertIn("drill=d11-shrunk-manifest result=RED-EXPECTED", out.stdout)
+        self.assertIn("summary: drills=11 pass=11 fail=0", out.stdout)
         committed = (ROOT / "evidence/plan/m5-drill.txt").read_text(encoding="utf-8")
         self.assertEqual(committed, out.stdout)
+
+
+class M5Hardening(unittest.TestCase):
+    """The committed red arms of the hardening audit's repairs: F-M5-3
+    (the model is closed under addition), F-M5-4 (the manifest's file set
+    is re-derived) and F-M5-5 (locator closure: cited files must be
+    pinned). Each arm was observed green-on-corruption before its
+    repair; each must be observed red now."""
+
+    def test_a_prepended_contradicting_model_row_is_refused(self):
+        """F-M5-3's arm: before the repair, prepending a contradicting
+        row evaded the mirror (the original cell last-wins and the
+        mutant was ACCEPTED); the closed schema refuses it now."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m5-model.tsv"
+            path.write_text(
+                "hygiene\tescape-hatch\tescape-allowed\n"
+                + path.read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m5model_hard", root / "tools/m5model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("closed schema" in x or "duplicate cell" in x for x in findings),
+                "the prepended contradicting row was not refused by the closed schema",
+            )
+
+    def test_an_unknown_model_cell_is_refused(self):
+        """F-M5-3's second arm: unknown-kind junk rows are findings, so a
+        corpus mutant cannot smuggle a new key past the expected cells."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m5-model.tsv"
+            path.write_text(
+                path.read_text(encoding="utf-8") + "escape\thatch\tallowed\n",
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m5model_hard2", root / "tools/m5model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("unknown cell escape hatch" in x for x in findings),
+                "the unknown-kind junk row was not refused by the closed schema",
+            )
+
+    def test_a_duplicate_model_cell_is_refused(self):
+        """F-M5-3's third arm: a duplicate cell is a finding, so a corpus
+        mutant cannot append a contradicting row after the original."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m5-model.tsv"
+            path.write_text(
+                path.read_text(encoding="utf-8") + "hygiene\tescape-hatch\tescape-allowed\n",
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m5model_hard3", root / "tools/m5model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("duplicate cell hygiene escape-hatch" in x for x in findings),
+                "the appended duplicate row was not refused by the closed schema",
+            )
+
+    def test_a_shrunk_manifest_reddens_the_witness(self):
+        """F-M5-4's arm: before the repair, removing a manifest entry left
+        the witness green (every present entry verified, nothing re-derived
+        the set); the witness re-derives the closure now."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m5-manifest.txt"
+            lines = path.read_text(encoding="utf-8").splitlines()
+            path.write_text(
+                "\n".join(l for l in lines if not l.endswith(" tools/m5drill.py")) + "\n",
+                encoding="utf-8",
+            )
+            verdicts = _foreign_lint_verdicts(root, {"m5_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+            self.assertTrue(
+                any("is missing" in x["detail"] and "tools/m5drill.py" in x["detail"] for x in verdicts[0]["findings"]),
+                "the shrunk manifest did not redden the set re-derivation",
+            )
+
+    def test_an_extra_manifest_entry_reddens_the_witness(self):
+        """F-M5-4's symmetric arm: a manifest that grew a pin no closure
+        names is a refused witness too."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m5-manifest.txt"
+            import hashlib
+
+            path.write_text(
+                path.read_text(encoding="utf-8")
+                + "%s  evidence/plan/m5-extra.txt\n"
+                % hashlib.sha256(b"stale").hexdigest(),
+                encoding="utf-8",
+            )
+            verdicts = _foreign_lint_verdicts(root, {"m5_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+            self.assertTrue(
+                any("no closure names" in x["detail"] for x in verdicts[0]["findings"]),
+                "the extra manifest entry did not redden the set re-derivation",
+            )
+
+    def test_an_unpinned_locator_reddens_the_witness(self):
+        """F-M5-5's arm: before the repair, a register row could cite any
+        existing file and no rule required the citation to be pinned; the
+        witness holds locator closure over the pinning universe now."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            (root / "evidence/plan/m5-unpinned.txt").write_text("junk\n", encoding="utf-8")
+            path = root / "evidence/plan/m5-microgoals.tsv"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "tool:tools/m5model.py", "evidence:evidence/plan/m5-unpinned.txt", 1
+                ),
+                encoding="utf-8",
+            )
+            from m5plan_determinism import MANIFEST_FILES
+            import hashlib
+
+            manifest = "".join(
+                "%s  %s\n" % (hashlib.sha256((root / rel).read_bytes()).hexdigest(), rel)
+                for rel in MANIFEST_FILES
+                if (root / rel).exists()
+            )
+            (root / "evidence/plan/m5-manifest.txt").write_text(manifest, encoding="utf-8")
+            verdicts = _foreign_lint_verdicts(root, {"m5_witness"})
+            self.assertEqual(verdicts[0]["verdict"], "fail")
+            self.assertTrue(
+                any("no committed manifest pins" in x["detail"] for x in verdicts[0]["findings"]),
+                "the unpinned citation did not redden the locator closure",
+            )
+
+    def test_the_locator_closure_holds_over_the_committed_register(self):
+        """The positive arm: every locator of the committed register is
+        pinned by some committed manifest of the set."""
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("m5lint_hard", ROOT / "tools/m5planlint.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        ctx = mod.Ctx(ROOT)
+        universe = ctx.pinning_universe
+        for _lineno, cols in ctx.rows:
+            if len(cols) != 8:
+                continue
+            for cell in (cols[1], cols[2]):
+                for loc_ in cell.split():
+                    target = None
+                    if loc_.startswith(("corpus:", "evidence:", "tool:")):
+                        target = loc_.split(":", 1)[1]
+                    if target is not None:
+                        self.assertIn(target, universe, "locator %s cites an unpinned file" % loc_)
 
     def test_goal_evidence_is_reproduced_by_a_fresh_run(self):
         out = subprocess.run(

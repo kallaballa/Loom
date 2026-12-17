@@ -12,16 +12,18 @@ F-M5-1 artifact pin, all Python-checkable), the full transition M5's
 implementation will actually perform, and observes the gate accept it —
 then builds each protocol deviation and observes the gate refuse it.
 
-Ten drills: d01 proves a correctly executed flip is accepted green by
+ten drills: d01 proves a correctly executed flip is accepted green by
 all six rules; d02..d09 prove the gate refuses a green without its
 falsifier, a green still carrying goal-red, a red with a premature
 falsifier, a red without its TDD red, a green without its goal-green
 claim, a stale goal-evidence file, a silent green (register green, live
 red), and a tampered goal-evidence file; d10 proves the gate refuses a
 tampered corpus-evidence file on a root whose manifest was regenerated,
-where the live hash check cannot mask the vacancy — the standing
-non-vacuity witness of the corpus reproduction check (the F-M4-3 arm
-this set inherits).
+where the live hash check cannot mask the vacancy; d11 proves the gate
+refuses a manifest with one entry removed, the standing witness of the
+manifest-set re-derivation (F-M5-4's arm): the witness re-derives the
+manifest's file set against the pinned closure, so a shrunk pin can no
+longer pass silently under the harness's regeneration.
 
 Writes evidence/plan/m5-drill.txt. Exits 1 if any drill disagrees with
 its expectation. Deterministic: fixed detail strings, sorted output.
@@ -201,6 +203,19 @@ def tamper_corpus_evidence(root):
     return root
 
 
+def shrink_manifest(root):
+    """F-M5-4's standing arm: remove one entry from the regenerated
+    manifest of a correctly flipped root — the witness must re-derive the
+    manifest's file set and refuse the shrunk pin."""
+    path = root / "evidence" / "plan" / "m5-manifest.txt"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text(
+        "\n".join(l for l in lines if not l.endswith(" tools/m5drill.py")) + "\n",
+        encoding="utf-8",
+    )
+    return root
+
+
 def tamper_goal_evidence(root):
     path = root / "evidence/plan/m5-goals.txt"
     text = path.read_text(encoding="utf-8")
@@ -297,6 +312,17 @@ DRILLS = [
         "a correct flip with the committed corpus evidence tampered after regeneration",
         "refuse",
         lambda r: tamper_corpus_evidence(
+            regen(
+                add_goal_falsifier(flip_register(make_loomcore(r))),
+                falsify=True, goals=True, corpus=True,
+            )
+        ),
+    ),
+    (
+        "d11-shrunk-manifest",
+        "a correct flip with one entry removed from the regenerated manifest",
+        "refuse",
+        lambda r: shrink_manifest(
             regen(
                 add_goal_falsifier(flip_register(make_loomcore(r))),
                 falsify=True, goals=True, corpus=True,

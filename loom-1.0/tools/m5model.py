@@ -70,9 +70,58 @@ def _dict(rows, kind):
     return dict(_by_kind(rows, kind))
 
 
+SCHEMA = {
+    ("elaboration", "artifact"),
+    ("elaboration", "surface-to-core"),
+    ("elaboration", "deterministic"),
+    ("special", "set"),
+    ("special", "copy"),
+    ("special", "parameter-modes"),
+    ("special", "perfect-forwarding"),
+    ("hygiene", "total"),
+    ("hygiene", "escape-hatch"),
+    ("hygiene", "ambient-bindings"),
+    ("hygiene", "atomics-default"),
+    ("hygiene", "relaxed-optout"),
+    ("row", "canonicalisation"),
+    ("row", "order"),
+    ("row", "surface-form"),
+    ("layout", "artifact"),
+    ("layout", "modifiers"),
+    ("layout", "order"),
+    ("layout", "packed-align-compose"),
+    ("layout", "vector-combines"),
+    ("crossdoc", "concepts"),
+    ("crossdoc", "pointers"),
+    ("crossdoc", "pointer-consistency"),
+    ("crossdoc", "contradiction"),
+    ("roundtrip", "property"),
+    ("roundtrip", "corpus"),
+    ("typing", "preserved"),
+    ("typing", "checker"),
+}
+
+
+def closed_world_findings(rows):
+    """F-M5-3's repair: the model is closed under addition, not just
+    corruption. A row whose (kind, key) is not in the schema, and any
+    duplicate cell, is a finding — a corpus mutant that *prepends* a
+    contradicting row (so the original last-wins in the dict) can no
+    longer evade the mirror, and neither can unknown-kind junk."""
+    f = []
+    seen = set()
+    for kind, key, _value in rows:
+        if (kind, key) not in SCHEMA:
+            f.append("model: unknown cell %s %s is not in the closed schema" % (kind, key))
+        elif (kind, key) in seen:
+            f.append("model: duplicate cell %s %s (last-wins would mask the first)" % (kind, key))
+        seen.add((kind, key))
+    return f
+
+
 def check_model(rows):
     """Internal closure of the model. Empty list means the model is closed."""
-    f = []
+    f = closed_world_findings(rows)
 
     def cell(kind, key, expected, detail):
         v = _dict(rows, kind).get(key)

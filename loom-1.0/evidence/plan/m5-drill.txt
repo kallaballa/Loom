@@ -10,5 +10,6 @@ drill=d07-stale-goal-evidence result=RED-EXPECTED red_rules=m5_ordering,m5_witne
 drill=d08-silent-green result=RED-EXPECTED red_rules=m5_ordering,m5_witness detail=the deviation is refused by the gate
 drill=d09-tampered-goal-evidence result=RED-EXPECTED red_rules=m5_witness detail=the deviation is refused by the gate
 drill=d10-tampered-corpus-evidence result=RED-EXPECTED red_rules=m5_witness detail=the deviation is refused by the gate
+drill=d11-shrunk-manifest result=RED-EXPECTED red_rules=m5_witness detail=the deviation is refused by the gate
 
-summary: drills=10 pass=10 fail=0
+summary: drills=11 pass=11 fail=0

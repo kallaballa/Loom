@@ -1,0 +1,10 @@
+loom-plan-falsify: one committed mutation per planlint rule
+
+rule=plan_obligations mutation="corrupt OBS-001's level to V4" RED-OBSERVED verdict=FAIL
+rule=plan_coverage mutation="unregister the DECLINED row OBS-008 from the honesty register" RED-OBSERVED verdict=FAIL
+rule=plan_anchors mutation="repoint the plan's D-58 cite to the nonexistent D-99" RED-OBSERVED verdict=FAIL
+rule=plan_milestones mutation="delete the M9 row from the milestone table" RED-OBSERVED verdict=FAIL
+rule=plan_pointers mutation="repoint OBS-002 from 1.3 to the nonexistent heading 1.99" RED-OBSERVED verdict=FAIL
+rule=plan_levels mutation="move OBS-010's V3 artifact to tools/totality.py" RED-OBSERVED verdict=FAIL
+
+summary: mutations=6 red_observed=6 not_observed=0

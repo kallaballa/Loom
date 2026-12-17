@@ -1,0 +1,14 @@
+loom-plan-determinism: the plan gate set, deterministically reproduced
+
+planlint sha256: 4715d005fab63ac7144f9716316d3c3f310a5f0ac77f7da628bc6054d396d7fd
+plan_falsify sha256: db9a5d559aec6664e1d41dac89bbdb3d3b8a9e930eb79da7d1c73680c3156ed1
+
+OK   planlint runs 1..3 identical (cwd=project)
+OK   planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed gate-all.txt reproduced by a fresh run
+OK   plan_falsify runs 1..2 identical
+OK   committed falsifiers.txt reproduced by a fresh run
+OK   manifest regenerated and every pinned file verifies (sha256) — evidence/plan/manifest.txt, 10 files
+
+manifest: 10 files hash-pinned in evidence/plan/manifest.txt
+summary: checks=6 pass=6 fail=0

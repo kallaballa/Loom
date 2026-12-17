@@ -1,9 +1,9 @@
 loom-lint 1.0 (validated gate set)
-root: baseline
-rule=anchors verdict=PASS detail="37 anchors resolve; 20 uncited entr(ies): D-1,D-32,D-34,D-35,D-36,D-37,D-38,D-39,D-40,D-45,D-47,D-48,D-49,D-50,D-51,D-52,D-53,D-54,D-55,D-56"
+root: /home/user/loom-1.0
+rule=anchors verdict=PASS detail="37 anchors resolve; 21 uncited entr(ies): D-1,D-32,D-34,D-35,D-36,D-37,D-38,D-39,D-40,D-45,D-47,D-48,D-49,D-50,D-51,D-52,D-53,D-54,D-55,D-56,D-57"
 rule=atomicity verdict=PASS detail="the pinned sentence appears verbatim"
 rule=caps verdict=PASS detail="capability list and cap sections are a bijection (8)"
-rule=decisions verdict=PASS detail="57 entries, 49 CLOSED, 8 OPEN"
+rule=decisions verdict=PASS detail="58 entries, 50 CLOSED, 8 OPEN"
 rule=effects verdict=FAIL detail="closed set of 4; every row effect in it"
     loom-1.0-spec.md fence 15  effect 'native' used in a row and absent from the closed set of §6.10
     loom-1.0-spec.md fence 16  effect 'io' used in a row and absent from the closed set of §6.10

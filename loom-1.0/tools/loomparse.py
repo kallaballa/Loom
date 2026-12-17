@@ -979,3 +979,56 @@ def fence_defs_with_rows(items):
     for d in _collect_defs(items):
         out.append((d[1], [e[0] for e in (d[6] or [])], d[2]))
     return out
+
+
+def gate_report(root="."):
+    """The committed generator of evidence/gate-parse.txt (D-57)."""
+    from pathlib import Path
+
+    out = ["loom-parse: the reference parser over every loom fence of the document set", ""]
+    total = parsed = failed = 0
+    for doc in ("loom-1.0-spec.md", "loom-1.0-syntax.md"):
+        text = (Path(root) / doc).read_text(encoding="utf-8")
+        for idx, line, body in extract_fences(text, "loom"):
+            total += 1
+            try:
+                items, elisions = parse_loom(body, line)
+            except ParseError as e:
+                failed += 1
+                out.append(
+                    "FAIL  %-24s fence %2d (line %d): %s" % (doc, idx + 1, line, e.msg)
+                )
+                continue
+            parsed += 1
+            out.append(
+                "PASS  %-24s fence %2d (line %d)  items=%d elisions=%d"
+                % (doc, idx + 1, line, len(items), elisions)
+            )
+    out += ["", "summary: fences=%d parsed=%d failed=%d" % (total, parsed, failed)]
+    out.append("exit %d" % (0 if failed == 0 else 1))
+    return "\n".join(out) + "\n"
+
+
+if __name__ == "__main__":
+    import argparse
+    import sys as _sys
+
+    _ap = argparse.ArgumentParser(
+        description="the reference parser for the Loom 1.0 surface dialect D0"
+    )
+    _ap.add_argument(
+        "--gate",
+        action="store_true",
+        help="parse every loom fence of the document set and print the gate report",
+    )
+    _ap.add_argument(
+        "--root",
+        default=".",
+        help="directory holding loom-1.0-spec.md and loom-1.0-syntax.md (default: cwd)",
+    )
+    _args = _ap.parse_args()
+    if _args.gate:
+        _report = gate_report(_args.root)
+        _sys.stdout.write(_report)
+        _sys.exit(0 if "failed=0" in _report else 1)
+    _ap.print_help()

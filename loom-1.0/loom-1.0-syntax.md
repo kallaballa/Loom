@@ -156,7 +156,7 @@ effect_row    := "!" effect ("," effect)*
 effect        := effect_head ("(" type ")")?
 effect_head   := ident | "emit" | "fail" | "alloc" | "async" | "net" | "io"
                | "native" | "yield"
-def_body      := "{" block "}" |
+def_body      := "{" block "}"
 
 type          := atom_type | func_type
 atom_type     := code_type | dyn_type | own_type | borrow_type | region_ref

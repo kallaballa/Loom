@@ -1,15 +1,15 @@
 loom-determinism: the gate set, the builds and the parser are pure functions of their inputs
 
-lint run 1 sha256: e0cc924b273e88f66c43cba699f00920d3abe1544b98b0e4d11d8e12b76678c3
-lint run 2 sha256: e0cc924b273e88f66c43cba699f00920d3abe1544b98b0e4d11d8e12b76678c3
-lint run 3 sha256: e0cc924b273e88f66c43cba699f00920d3abe1544b98b0e4d11d8e12b76678c3
+lint run 1 sha256: 8c648e45b91cc712d05fffcd520c798dc2c6ca4f6e9feb74932695f7f53bb0b9
+lint run 2 sha256: 8c648e45b91cc712d05fffcd520c798dc2c6ca4f6e9feb74932695f7f53bb0b9
+lint run 3 sha256: 8c648e45b91cc712d05fffcd520c798dc2c6ca4f6e9feb74932695f7f53bb0b9
 three lint runs byte-identical: True
 
-build_spec.py: before=0f03c4617dc0514a... after=0f03c4617dc0514a... identical=True
-build_syntax.py: before=d620fce51a107ec2... after=d620fce51a107ec2... identical=True
+build_spec.py: before=54a99c1c9a703e4fe747ebea4467793b2981c81de5e05f42566c9fcd48bca597 after=54a99c1c9a703e4fe747ebea4467793b2981c81de5e05f42566c9fcd48bca597 identical=True
+build_syntax.py: before=924248ef9e8e458e780954507bb185e8e0b25cee8e29d72a3bac124045757287 after=924248ef9e8e458e780954507bb185e8e0b25cee8e29d72a3bac124045757287 identical=True
 
-grammar gate run 1 sha256: 9bdae1a04abe7c466bf2512792827045d8e512df7f464ba5f01bf7ff4aee5e65
-grammar gate run 2 sha256: 9bdae1a04abe7c466bf2512792827045d8e512df7f464ba5f01bf7ff4aee5e65
+grammar gate run 1 sha256: 2ea80f383170e2ca4d20d03a2bf1bff1375c0effec901652db96885c21e5e920
+grammar gate run 2 sha256: 2ea80f383170e2ca4d20d03a2bf1bff1375c0effec901652db96885c21e5e920
 two grammar runs byte-identical: True
 
 exit 0

@@ -13,6 +13,7 @@ difference. Every gate below has been observed red before it is trusted green.
 | `loom-1.0-syntax.md` | The validated surface-syntax companion (grammar v2, 36 keywords, 14 examples). |
 | `loom-1.0-decisions.md` | The decision log, D-0 to D-56. Every `[D-n]` anchor resolves here. |
 | `evidence/conversions.tsv` | The named-conversions registry (§8.11's committed file). |
+| `evidence/closure.md` | The deferred-question registry (§10's committed file, D-57). |
 | `tools/loomparse.py` | The reference parser for dialect D0 (grammar v2, D-52). |
 | `tools/loomlint.py` | The gate set: 16 rules, each with a committed red observation. |
 | `tools/build_spec.py`, `tools/build_syntax.py` | Deterministic builds: exact-match edits applied to the pristine uploads, byte-identical across runs. |
@@ -27,6 +28,7 @@ difference. Every gate below has been observed red before it is trusted green.
 python3 tools/loomlint.py                 # 16 rules over the validated set (exit 0)
 python3 tools/loomlint.py --root baseline --decisions loom-1.0-decisions.md   # the pre-validation docs read red (exit 1)
 python3 tools/falsify.py                  # 19 committed mutations, all observed red (exit 0)
+python3 tools/loomparse.py --gate         # 41/41 loom fences parse; prints evidence/gate-parse.txt's report (exit 0)
 python3 -m unittest discover -s tests    # 26 tests (exit 0)
 python3 tools/build_spec.py && python3 tools/build_syntax.py   # rebuild, byte-identical
 ```
@@ -56,6 +58,7 @@ python3 tools/build_spec.py && python3 tools/build_syntax.py   # rebuild, byte-i
 | RATIFIED sections depended on UNRATIFIED §7 | §7 is [RATIFIED] as a unit | D-48 |
 | `typeclass`/`class`/`trait`/`dictionary` for one mechanism | `class` is the surface keyword; `typeclass` is retired and lint-banned | D-22 |
 | `Fin(0)`'s bound was unstated | The bound is fixed by the use's type (D-56) | D-56 |
+| The conversions rule counted the registry header; `def_body` carried a dangling alternative; `gate-parse`/`gate-tests` had no committed generator; §10's closure claim outran the ledger; D-1–D-12 were unreconciled | Header skipped (9 registered conversions); the alternative closed; `loomparse.py --gate` committed; §10 restated and `evidence/closure.md` committed; the draft §9 reconciliation recorded | D-57 |
 
 ## Notes for the plan and playbook
 
@@ -67,7 +70,7 @@ spec's own anchors), and section pointers to §2.9 (emission order) now resolve 
 to §2.10 (image vocabulary) to §2.11.
 
 Entries D-1 to D-12 of the decision log are reconstructed from the clauses the 1.0
-documents restated; if the 0.1 draft is supplied, they can be reconciled word for word.
+documents restated; the reconciliation with the supplied 0.1.1 draft is recorded in D-57.
 
 ## Honesty notes
 

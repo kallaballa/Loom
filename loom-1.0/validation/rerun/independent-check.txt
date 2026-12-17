@@ -4,13 +4,20 @@ Keywords == parser KEYWORDS                                PASS set()
 All 36 keywords exercised in loom fences                   PASS []
 §6.10 table has exactly the nine effects                   PASS set()
 Row effects (excl. row variables) in the nine              PASS set()
-Decision log covers D-0..D-56 (57 entries)                 PASS n=57 min=0 max=56
+Decision log covers D-0..D-57 (58 entries)                 PASS n=58 min=0 max=57
 All cited anchors resolve                                  PASS []
-49 CLOSED / 8 OPEN decisions                               PASS closed=49 open=8
-Every entry has a Rejected alternative                     PASS 57
+50 CLOSED / 8 OPEN decisions                               PASS closed=50 open=8
+Every entry has a Rejected alternative                     PASS 58
+F1 fixed: registry counts 9 (header skipped by lint)       PASS 
+F2 fixed: def_body has no dangling |                       PASS 
+F3 fixed: gate-parse generator committed                   PASS 
+F3 fixed: gate-tests evidence non-empty                    PASS 
+F4 fixed: closure.md has 5 deferred rows                   PASS 
+F4 fixed: spec no longer claims all ten adjudicated        PASS 
+F5 fixed: D-57 reconciliation recorded                     PASS 
 Subsection numbers unique in spec                          PASS []
 §1–§8 each one legend marker                               PASS {'1': 'NORMATIVE', '2': 'RATIFIED', '3': 'RATIFIED', '4': 'RATIFIED', '5': 'NORMATIVE', '6': 'RATIFIED', '7': 'RATIFIED', '8': 'NORMATIVE'}
-Registry: 9 conversions, 4 safety escapes                  PASS {'Int.add_wrapping', 'relaxed', 'dyn', 'Fin.wrap'}
+Registry: 9 conversions, 4 safety escapes                  PASS {'relaxed', 'Fin.wrap', 'dyn', 'Int.add_wrapping'}
 Every shell cap registered                                 PASS set()
 Touchpoint table has 44 rows                               PASS 44
 make_adder{n : Int} present (E10 repair, D-55)             PASS 

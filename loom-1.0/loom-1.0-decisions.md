@@ -3,7 +3,7 @@
 Every entry carries a Status, a Decision, a Rationale, and at least one Rejected alternative.
 Entries D-1 to D-12 are the source document's twelve decisions, restated from the clauses the
 specification carries (the source draft is the authority where wording differs). Entries D-13 to
-D-46 are the specification's own. Entries D-47 to D-56 are the validated revision's (2026-12-17).
+D-46 are the specification's own. Entries D-47 to D-57 are the validated revision's (2026-12-17).
 An entry marked OPEN records a charge a pending task owns; it states no obligation yet.
 
 ## D-0: the surface dialect D0
@@ -347,3 +347,9 @@ Status: CLOSED (2026-12-17)
 Decision: `Fin(0)` writes the value and not the bound; the bound `n` is fixed by the use's type, and a use that fixes no bound is a type error and not an inference.
 Rationale: the pre-validation §2.6 did not say where `Fin(0)`'s `n` comes from, so the total constructor's spelling was ambiguous at exactly the boundary it exists to make total.
 Rejected: an inferred bound silently defaulting.
+
+## D-57: the machine-validation findings are repaired
+Status: CLOSED (2026-12-17)
+Decision: five findings of the independent machine validation are repaired. The conversions rule skips the registry's header row and counts nine registered conversions. Grammar v2's `def_body` production loses its dangling alternative. `loomparse.py --gate` is the committed generator of `evidence/gate-parse.txt`, and `evidence/gate-tests.txt` carries the committed suite's summary. §10 no longer claims all ten draft open questions adjudicated: the five deferred ones (string and char, the module system, FFI primacy, error message design, the standard library's shape) appear in `evidence/closure.md` with release gates. And D-1 to D-12's restatement of the draft's §9 log is reconciled: validated D-1 carries the draft's §1 goals, with the draft's §9.1 domain decision (clean break, no interop) carried by D-34's open charge and the C ABI touchpoint rows 19–22; validated D-11 carries the operator and identifier law, with the draft's §9.11 surface-syntax decision (braces, no semicolons, Capitalized types) carried by D-0's dialect table.
+Rationale: a gate that counts its own registry header, a grammar with a dangling alternative, an evidence file nobody generates, a closure claim with no ledger, and an unreconciled provenance note are each a defect of the same class the validation was built to catch.
+Rejected: renumbering D-1 to D-12 to match the draft's §9 order (it would break every `[D-n]` anchor in the ratified documents); keeping §10's claim by adjudicating the five deferred questions now (each is a design decision this revision does not make).

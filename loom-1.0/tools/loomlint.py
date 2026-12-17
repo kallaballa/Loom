@@ -417,7 +417,11 @@ def rule_conversions(ctx):
         return "fail", "registry evidence/conversions.tsv not found", [
             Finding("evidence/conversions.tsv", "the registry is absent")
         ]
-    lines = [ln for ln in ctx.conversions_text.split("\n") if ln.strip() and not ln.startswith("#")]
+    lines = [
+        ln
+        for ln in ctx.conversions_text.split("\n")
+        if ln.strip() and not ln.startswith("#") and not ln.startswith("conversion\t")
+    ]
     reg = {}
     for ln in lines:
         parts = ln.split("\t")

@@ -10,7 +10,9 @@ parser, which the set itself declares the operative artifact.
 ## Verdict
 
 **PASS with 5 findings** — 3 minor tool/evidence defects, 2 claim gaps. Nothing
-undermines the core validation.
+undermines the core validation. **All five findings are repaired in this revision,
+per decision D-57** (see Resolution below); the verdict on the repaired set is a
+clean PASS, re-verified by 31/31 independent checks.
 
 ## Reproduced exactly
 
@@ -88,3 +90,32 @@ python3 validation/independent_check.py   # re-derived cross-checks (this report
 ```
 
 Raw re-run outputs live in `validation/rerun/`.
+
+## Resolution (D-57)
+
+All five findings are repaired, recorded as decision D-57, and re-verified:
+
+- **F1** — `rule_conversions` now skips the registry header; the gate reports
+  "9 registered conversions", and `cap=conversion` no longer passes.
+- **F2** — `build_syntax.py`'s grammar v2 emits `def_body := "{" block "}"` with the
+  dangling alternative removed; rebuild is byte-identical, 92 productions unchanged.
+- **F3** — `loomparse.py --gate` is the committed generator of
+  `evidence/gate-parse.txt` (its output matches the file byte-for-byte), and
+  `evidence/gate-tests.txt` carries the committed suite summary. The grammar-gate
+  hashes in `evidence/gate-determinism.txt` now equal the committed file's own hash
+  (the previous committed grammar sha did not match the committed file).
+- **F4** — spec §10 (built via the new committed edit E29 in `build_spec.py`) states
+  that five of the ten draft open questions are adjudicated and five are deferred;
+  `evidence/closure.md` is committed with the five deferrals and their D-44-style
+  release gates.
+- **F5** — decision D-57 records the reconciliation with the 0.1.1 draft's §9 log
+  (D-1 carries the draft's §1 goals with the draft's §9.1 domain decision carried by
+  D-34's charge and the C ABI rows; D-11 carries the operator law with the draft's
+  §9.11 surface syntax carried by D-0's dialect table), and the README's
+  reconciliation note is updated.
+
+After the repairs: lint 16/16 green with corrected counts (48 anchors, 58 entries /
+50 CLOSED / 8 OPEN, 9 registered conversions); baseline still red on exactly the
+7 defect-class rules; 19/19 mutations red; 26/26 tests pass; both builds
+byte-identical; three lint runs and two grammar-gate runs byte-identical
+(`evidence/gate-determinism.txt`); `sha256sum -c evidence/manifest.txt` all OK.

@@ -42,11 +42,18 @@ check("Row effects (excl. row variables) in the nine", used <= NINE, str(used - 
 
 cites = set(int(n) for t in (spec, syntax) for n in re.findall(r"\[D-(\d+)\]", t))
 entries = set(int(n) for n in re.findall(r"^## D-(\d+):", dec, re.M))
-check("Decision log covers D-0..D-56 (57 entries)", entries == set(range(57)), "n=%d min=%d max=%d" % (len(entries), min(entries), max(entries)))
+check("Decision log covers D-0..D-57 (58 entries)", entries == set(range(58)), "n=%d min=%d max=%d" % (len(entries), min(entries), max(entries)))
 check("All cited anchors resolve", cites <= entries, str(sorted(cites - entries)))
 closed = len(re.findall(r"^Status: CLOSED", dec, re.M)); open_ = len(re.findall(r"^Status: OPEN", dec, re.M))
-check("49 CLOSED / 8 OPEN decisions", (closed, open_) == (49, 8), "closed=%d open=%d" % (closed, open_))
-check("Every entry has a Rejected alternative", len(re.findall(r"^Rejected:", dec, re.M)) == 57, str(len(re.findall(r"^Rejected:", dec, re.M))))
+check("50 CLOSED / 8 OPEN decisions", (closed, open_) == (50, 8), "closed=%d open=%d" % (closed, open_))
+check("Every entry has a Rejected alternative", len(re.findall(r"^Rejected:", dec, re.M)) == 58, str(len(re.findall(r"^Rejected:", dec, re.M))))
+check("F1 fixed: registry counts 9 (header skipped by lint)", "9 registered conversions" in open("evidence/gate-all.txt").read())
+check("F2 fixed: def_body has no dangling |", not re.search(r'def_body\s*:=.*\|\s*$', syntax, re.M))
+check("F3 fixed: gate-parse generator committed", __import__("subprocess").run(["python3","tools/loomparse.py","--gate"],capture_output=True,text=True).stdout == open("evidence/gate-parse.txt").read())
+check("F3 fixed: gate-tests evidence non-empty", len(open("evidence/gate-tests.txt").read()) > 0)
+check("F4 fixed: closure.md has 5 deferred rows", len(re.findall(r"^\| \d+ \|", open("evidence/closure.md").read(), re.M)) == 5)
+check("F4 fixed: spec no longer claims all ten adjudicated", "Each is now adjudicated" not in spec and "evidence/closure.md" in spec)
+check("F5 fixed: D-57 reconciliation recorded", "## D-57" in dec and re.search(r"reconciled", dec) is not None)
 
 nums = re.findall(r"^### (\d+\.\d+)", spec, re.M)
 dup = [n for n in set(nums) if nums.count(n) > 1]

@@ -1073,7 +1073,15 @@ The decisions this specification rests on are numbered entries in `loom-1.0-deci
 
 ## 10. Open questions
 
-The source document carried ten open questions. Each is now adjudicated: the stage-0 totality question by §2.4 and D-28, the `Fin` construction question by §2.6 and D-7, the module-level `let` and stage-0 value parameter question by §2.5 and D-13, and the remainder by the decisions that succeed them `[D-28]` `[D-7]` `[D-13]`. No open question remains in this specification, and the list is deliberately absent rather than empty, so an omitted item cannot be mistaken for an unresolved one `[D-28]`. A question that is deferred rather than decided appears in `evidence/closure.md` with its release gate `[D-44]`.
+Five of the source document's ten open questions are adjudicated in this specification: the
+stage-0 totality question by §2.4 and D-28 `[D-28]`, the `Fin` construction question by §2.6
+and D-7 `[D-7]`, the module-level `let` and stage-0 value parameter question by §2.5 and D-13
+`[D-13]`, the integer overflow question by §6.14 and D-49 `[D-49]`, and the SIMD and vector
+question by §6.13 `[D-30]`. The remaining five — the string and char story, the module
+system's cyclic-import and visibility questions, FFI primacy, error message design, and the
+standard library's shape — are deferred, and each appears in `evidence/closure.md` with its
+release gate `[D-44]` `[D-57]`. No question is silently dropped: a question of the source
+document absent from this list and from `evidence/closure.md` is a defect `[D-57]`.
 
 ## 11. Worked examples for the capability surface
 

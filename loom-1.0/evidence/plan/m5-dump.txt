@@ -1,0 +1,8 @@
+elaboration: artifact loomcore/Elaborate.lean surface-to-core yes deterministic yes
+special: set destructor-only copy explicit-clone-call modes consume-share-borrow forwarding none
+hygiene: total yes escape-hatch none ambient environment-row atomics sequential-consistency relaxed named-single
+row: canonicalisation none order source-order form single-bang-suffix
+layout: artifact loomcore/Layout.lean modifiers vector-packed-align order vector-packed-align compose yes vector-combines nothing
+crossdoc: concepts 12 pointers D-2,D-5,D-8,D-18,D-19,D-20 consistency yes contradiction defect
+roundtrip: property elaborate-render-elaborate-id corpus green-and-red
+typing: preserved yes checker statics-decidables

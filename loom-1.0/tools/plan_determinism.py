@@ -20,6 +20,7 @@ EVIDENCE = PROJECT / "evidence" / "plan"
 MANIFEST_FILES = (
     "loom-1.1-plan.md",
     "evidence/plan/obligations.tsv",
+    "evidence/plan/axioms.tsv",
     "evidence/plan/gate-all.txt",
     "evidence/plan/falsifiers.txt",
     "tools/planlint.py",

@@ -1,9 +1,9 @@
 loom-lint 1.0 (validated gate set)
-root: /home/user/loom-1.0
-rule=anchors verdict=PASS detail="48 anchors resolve; 10 uncited entr(ies): D-1,D-32,D-34,D-35,D-36,D-37,D-38,D-39,D-40,D-45"
+root: /workspace/github__kallaballa__Loom/loom-1.0
+rule=anchors verdict=PASS detail="48 anchors resolve; 18 uncited entr(ies): D-1,D-32,D-34,D-35,D-36,D-37,D-38,D-39,D-40,D-45,D-58,D-59,D-60,D-61,D-62,D-63,D-64,D-65"
 rule=atomicity verdict=PASS detail="the pinned sentence appears verbatim"
 rule=caps verdict=PASS detail="capability list and cap sections are a bijection (8)"
-rule=decisions verdict=PASS detail="58 entries, 50 CLOSED, 8 OPEN"
+rule=decisions verdict=PASS detail="66 entries, 58 CLOSED, 8 OPEN"
 rule=effects verdict=PASS detail="closed set of 9; every row effect in it"
 rule=grammar verdict=PASS detail="92 productions; 41/41 loom fences parse; elisions accepted"
 rule=keywords verdict=PASS detail="36 keywords, sorted, unique, all exercised"

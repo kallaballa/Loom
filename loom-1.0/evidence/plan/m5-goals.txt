@@ -3,13 +3,13 @@ loom-m5goals: live observation of the twelve micro-goal predicates
 MG-001 state=red RED-OBSERVED detail=loomcore/Elaborate.lean is absent
 MG-002 state=red RED-OBSERVED detail=theorem hygiene_total is not stated in Elaborate.lean
 MG-003 state=red RED-OBSERVED detail=theorem row_order_preserved is not stated in Elaborate.lean
-MG-004 state=red RED-OBSERVED detail=loomcore/Elaborate.lean is absent
+MG-004 state=red RED-OBSERVED detail=the cross-document authorization check cross_document_ok is absent from Elaborate.lean
 MG-005 state=red RED-OBSERVED detail=loomcore/Layout.lean is absent
-MG-006 state=red RED-OBSERVED detail=theorem pretty_roundtrip is not stated in Elaborate.lean
-MG-007 state=red RED-OBSERVED detail=theorem elaboration_preserves_typing is not stated in Elaborate.lean
-MG-008 state=red RED-OBSERVED detail=theorem elaboration_deterministic is not stated in Elaborate.lean
-MG-009 state=red RED-OBSERVED detail=loomcore/RedM5.lean is absent
-MG-010 state=red RED-OBSERVED detail=loomcore/FalsifiersM5.lean is absent
+MG-006 state=red RED-OBSERVED detail=loomcore/Elaborate.lean is absent
+MG-007 state=red RED-OBSERVED detail=loomcore/RedM5.lean is absent
+MG-008 state=red RED-OBSERVED detail=loomcore/FalsifiersM5.lean is absent
+MG-009 state=red RED-OBSERVED detail=Elaborate.lean defines no render (the pretty-printer)
+MG-010 state=red RED-OBSERVED detail=theorem elaboration_preserves_typing is not stated in Elaborate.lean
 MG-011 state=green GREEN-OBSERVED detail=m5model green against the spec's 6.2, 6.6, 6.7, 6.10 and 6.13, all five corpus inputs refused, deterministic
 MG-012 state=red RED-OBSERVED detail=10 of the eleven implementation goals are still red
 

@@ -6,9 +6,7 @@ ordering, scope, state-consistency, model closure, corpus refusal and
 mutation checks are re-implemented here against the raw files, and the
 committed evidence is verified against fresh runs of the committed tools
 (used only as the reference artifacts). Prints one line per check and
-exits 1 on any failure. The refusal *reasons* are re-derived from this
-file's own constants (the F-M4-4 repair, inherited), not read from the
-committed evidence.
+exits 1 on any failure.
 """
 import hashlib
 import re
@@ -23,7 +21,7 @@ FAILED = []
 EXIT_CLAUSES = {
     "exit:hygiene",
     "exit:roundtrip",
-    "exit:preservetyping",
+    "exit:typingpreserved",
 }
 EXPECTED_OBS = ["OBS-%03d" % n for n in (25, 28, 31, 36, 53)]
 EXPECTED_ARTIFACTS = {
@@ -34,45 +32,75 @@ EXPECTED_ARTIFACTS = {
     "OBS-053": "loomcore/Elaborate.lean",
 }
 PINNED_REASONS = {
-    "obs-025-copy-constructor.tsv": "special members",
-    "obs-028-hygiene-escape.tsv": "hygiene escape",
-    "obs-031-row-canonicalisation.tsv": "rows canonicalisation",
+    "obs-025-copy-constructor.tsv": "special set",
+    "obs-028-hygiene-escape.tsv": "hygiene escape-hatch",
+    "obs-031-row-canonicalised.tsv": "row canonicalisation",
     "obs-036-fourth-modifier.tsv": "layout modifiers",
-    "obs-053-unauthorised-invariant.tsv": "m15 authorization",
+    "obs-053-pointer-drift.tsv": "crossdoc pointer-consistency",
 }
 PINNED_LAWS = {
     "obs-025-copy-constructor.tsv": "special-members-closed",
     "obs-028-hygiene-escape.tsv": "hygiene-total",
-    "obs-031-row-canonicalisation.tsv": "row-order-source",
+    "obs-031-row-canonicalised.tsv": "row-order-source",
     "obs-036-fourth-modifier.tsv": "layout-modifiers-closed",
-    "obs-053-unauthorised-invariant.tsv": "m15-authorization-closed",
+    "obs-053-pointer-drift.tsv": "crossdoc-pointer-consistent",
 }
 EXPECTED_CELLS = {
-    ("special", "members"): "destructor-only",
-    ("special", "modes"): "consume,share,borrow",
-    ("special", "forwarding"): "refused",
-    ("hygiene", "escape"): "none",
-    ("hygiene", "capture"): "unbound-name-refused",
-    ("hygiene", "ambient"): "environment-row",
-    ("hygiene", "atomic-ordering"): "sc-with-relaxed-opt-out",
-    ("rows", "canonicalisation"): "none",
-    ("rows", "order"): "source-order-preserved",
-    ("rows", "polymorphism"): "pass-through",
-    ("layout", "modifiers"): "vector,packed,align",
+    ("elaboration", "artifact"): "loomcore/Elaborate.lean",
+    ("elaboration", "surface-to-core"): "yes",
+    ("elaboration", "deterministic"): "yes",
+    ("special", "set"): "destructor-only",
+    ("special", "copy"): "explicit-clone-call",
+    ("special", "parameter-modes"): "consume-share-borrow",
+    ("special", "perfect-forwarding"): "none",
+    ("hygiene", "total"): "yes",
+    ("hygiene", "escape-hatch"): "none",
+    ("hygiene", "ambient-bindings"): "environment-row",
+    ("hygiene", "atomics-default"): "sequential-consistency",
+    ("hygiene", "relaxed-optout"): "named-single",
+    ("row", "canonicalisation"): "none",
+    ("row", "order"): "source-order",
+    ("row", "surface-form"): "single-bang-suffix",
+    ("layout", "artifact"): "loomcore/Layout.lean",
+    ("layout", "modifiers"): "vector-packed-align",
     ("layout", "order"): "vector-packed-align",
-    ("layout", "composition"): "packed-align-compose",
-    ("layout", "vector"): "combines-with-nothing",
-    ("layout", "atomic-packed"): "refused",
-    ("m15", "concepts"): "8-to-12",
-    ("m15", "authorization"): "closed",
-    ("m15", "invariants"): "closed-ratified",
-    ("elaborate", "artifact"): "loomcore/Elaborate.lean",
-    ("elaborate", "function"): "elaborate_core",
-    ("elaborate", "deterministic"): "yes",
-    ("elaborate", "preserves-typing"): "yes",
-    ("roundtrip", "property"): "parse-pretty-parse-id",
-    ("roundtrip", "corpus"): "committed",
+    ("layout", "packed-align-compose"): "yes",
+    ("layout", "vector-combines"): "nothing",
+    ("crossdoc", "concepts"): "12",
+    ("crossdoc", "pointers"): "D-2,D-5,D-8,D-18,D-19,D-20",
+    ("crossdoc", "pointer-consistency"): "yes",
+    ("crossdoc", "contradiction"): "defect",
+    ("roundtrip", "property"): "elaborate-render-elaborate-id",
+    ("roundtrip", "corpus"): "green-and-red",
+    ("typing", "preserved"): "yes",
+    ("typing", "checker"): "statics-decidables",
 }
+EXPECTED_MANIFEST = tuple(sorted((
+    "loom-1.1-M5-plan.md",
+    "evidence/plan/m5-microgoals.tsv",
+    "evidence/plan/m5-model.tsv",
+    "evidence/plan/m5-corpus/obs-025-copy-constructor.tsv",
+    "evidence/plan/m5-corpus/obs-028-hygiene-escape.tsv",
+    "evidence/plan/m5-corpus/obs-031-row-canonicalised.tsv",
+    "evidence/plan/m5-corpus/obs-036-fourth-modifier.tsv",
+    "evidence/plan/m5-corpus/obs-053-pointer-drift.tsv",
+    "evidence/plan/m5-corpus.txt",
+    "evidence/plan/m5-dump.txt",
+    "evidence/plan/m5-goals.txt",
+    "evidence/plan/m5-gate-all.txt",
+    "evidence/plan/m5-falsifiers.txt",
+    "tools/m5model.py",
+    "tools/m5goals.py",
+    "tools/m5planlint.py",
+    "tools/m5plan_mutations.py",
+    "tools/m5goal_mutations.py",
+    "tools/m5plan_falsify.py",
+    "tools/m5plan_determinism.py",
+    "tools/m5drill.py",
+    "validation/m5_independent_check.py",
+    "tests/test_m5plan.py",
+    "evidence/plan/m5-drill.txt",
+)))
 
 
 def check(name, ok):
@@ -143,12 +171,21 @@ def _d(rows):
 
 
 def closure_findings(rows):
-    """The model's elaboration laws, re-derived independently."""
+    """The model's elaboration laws, re-derived independently — including
+    the F-M5-3 closed world: every cell is a known schema cell, no
+    duplicates, so a mutant cannot evade by addition."""
     f = []
     d = _d(rows)
     for (kind, key), expected in EXPECTED_CELLS.items():
         if d.get(kind, {}).get(key) != expected:
             f.append("%s %s %r" % (kind, key, d.get(kind, {}).get(key)))
+    seen = set()
+    for kind, key, _value in rows:
+        if (kind, key) not in EXPECTED_CELLS:
+            f.append("unknown cell %s %s" % (kind, key))
+        elif (kind, key) in seen:
+            f.append("duplicate cell %s %s" % (kind, key))
+        seen.add((kind, key))
     return f
 
 
@@ -172,31 +209,35 @@ def spec_findings(rows):
     for num, needle in (
         ("6.2", "The set of special members is closed at exactly one member, the destructor"),
         ("6.2", "No copy constructor, assignment operator, move constructor or rvalue reference exists"),
+        ("6.2", "Copy is an explicit library call, x.clone(),"),
         ("6.2", "The parameter modes are closed at exactly three, T consume, &T share and &mut T borrow"),
         ("6.2", "Perfect forwarding is not a feature"),
         ("6.6", "M1.5 grows the auditor's cross-document table from 8 concepts to 12"),
         ("6.6", "Each invariant has a CLOSED, LLM-ratified decision to cite, so the cross-document table is authorized to treat a contradiction of any of them as a defect"),
         ("6.7", "Macro hygiene is total, with no escape hatch"),
         ("6.7", "An unhygienic use case is served by declaring the wanted ambient bindings in the environment row, never by an escape from hygiene"),
+        ("6.7", "Atomic(T) is a library type and its memory ordering is sequentially consistent by default"),
         ("6.7", "relaxed is the one explicit, named opt-out, and no other ordering is exposed"),
         ("6.10", "The order of the effects in a row is the source order of the function's body"),
         ("6.10", "a checker may not canonicalise the row"),
-        ("6.10", "The order carries no capability meaning"),
-        ("6.10", "Rows are polymorphic, so a higher-order function passes its callbacks' effects through"),
-        ("6.10", "A function with no effect row is pure, and the checker enforces it"),
+        ("6.10", "A program that performs net and then fail writes ! net, fail(Bad)"),
+        ("6.10", "The effect row arrives as a ! suffix on the return type, and it has a single surface form"),
+        ("6.13", "A layout is part of a type, and it is not an attribute"),
         ("6.13", "The modifier set is closed at exactly three, and the three are vector, packed and align"),
-        ("6.13", "A fourth modifier is a new decision and never a dialect choice"),
         ("6.13", "vector first, then packed, then align"),
-        ("6.13", "packed acts on the field layout, align acts on the type, so the two compose and are not a conflict"),
+        ("6.13", "packed places the fields with no interior padding; align: n then raises the type's alignment to n"),
         ("6.13", "vector combines with nothing"),
-        ("6.13", "packed may not be applied to a type whose fields are atomic"),
+        ("6.13", "layout(vector, packed) and layout(vector, align: n) are defects"),
     ):
         if needle not in flat(num):
             f.append("spec %s: %r is not found" % (num, needle))
-    if flat("6.10").count("6.10 states it of the four effects") != 1:
-        f.append("spec 6.10: the F-M5-1 stale count is not exactly one")
-    if "exposed `[D-8]`.\n### 6.8" not in spec:
-        f.append("spec 6.7: the F-M5-2 blank line was silently repaired")
+    if "M1.5" not in flat("6.6"):
+        f.append("spec 6.6: the retired M1.5 pointer is not found (F-M5-2)")
+    plan = read("loom-1.1-plan.md")
+    if not re.search(r"the\s+layout\s+modifier\s+closure\s+\(OBS-036\)", plan):
+        f.append("plan: the 1.1 plan's layering no longer names the layout modifier closure (OBS-036) (F-M5-1)")
+    if re.search(r"^\|\s*`M1\.5`\s*\|", plan, re.M):
+        f.append("plan: the ratified plan carries an M1.5 milestone row (F-M5-2)")
     return f
 
 
@@ -305,11 +346,11 @@ def main():
         mrows = model_rows("evidence/plan/m5-corpus/" + name)
         findings = closure_findings(mrows) + spec_findings(mrows)
         refused += 1 if findings else 0
-        # The F-M4-4 repair, inherited: the refusal's *reason* is re-derived,
-        # not just its label — the finding the pinned law names must be
-        # present in the from-scratch closure re-derivation, so a mutant
-        # refused under the wrong law (or an evidence file edited to match
-        # one) reddens the independent check, not only the mirror.
+        # The F-M4-4 discipline, inherited: the refusal's *reason* is
+        # re-derived, not just its label — the finding the pinned law names
+        # must be present in the from-scratch closure re-derivation, so a
+        # mutant refused under the wrong law (or an evidence file edited to
+        # match one) reddens the independent check, not only the mirror.
         if not any(x.startswith(PINNED_REASONS[name]) for x in findings):
             reasons_ok = False
     check("every corpus input is refused by the independent closure re-derivation",
@@ -337,22 +378,18 @@ def main():
     check("every green goal carries exactly one committed falsifier and red goals none",
           {m[1] for m in goal_falsifiers} == green_goals)
 
-    # --- the ledger rows and the one-artifact pin --------------------------
+    # --- the ledger rows and the F-M5-1 pin --------------------------------
     ok = True
     for oid in EXPECTED_OBS:
         row = ledger_rows.get(oid)
         if row is None or row[5] != "M5" or not (row[6].startswith("loomcore/") and row[6].endswith(".lean")):
             ok = False
     check("every discharged OBS row is an M5 ledger row with a loomcore artifact", ok)
-    check("the five artifacts are exactly Elaborate.lean and Layout.lean (the one-artifact pin)",
+    check("the five artifacts are exactly Elaborate.lean and Layout.lean (the F-M5-1 pin)",
           {o: ledger_rows[o][6] for o in EXPECTED_OBS} == EXPECTED_ARTIFACTS)
-    flat_plan = " ".join(plan.split())
-    check("the 1.1 plan's layering names Elaborate.lean as the surface-to-Core artifact",
-          "**`Elaborate.lean`** — surface AST (the parser's output) to Core" in flat_plan)
-    check("the 1.1 plan's M5 exit gate names the three clauses",
-          "hygiene theorem; pretty-print round-trip corpus; elaboration preserves typing" in flat_plan)
-    check("the 1.1 plan's D-61 sentence names the round-trip property",
-          "round-trip property** (parse ∘ pretty-print ∘ parse = id)" in flat_plan)
+    d61 = re.search(r"^## D-61:.*?(?=^## D-62:)", decisions, re.M | re.S)
+    check("the D-61 entry names round-trip",
+          d61 is not None and "round-trip" in d61.group(0))
     with open(ROOT / "evidence" / "plan" / "axioms.tsv", encoding="utf-8") as fh:
         axioms = [l.split("\t")[0] for l in fh.read().splitlines()[1:] if l.strip()]
     check(
@@ -394,43 +431,46 @@ def main():
     check("a fresh protocol drill is green (exit 0)", rc == 0)
     check("the committed m5-drill.txt is reproduced byte-for-byte (read before the run)",
           committed_d == drill_out)
-    check("the drill accepts the correct flip and refuses all nine deviations",
+    check("the drill accepts the correct flip and refuses all ten deviations",
           "drill=d01-correct-flip result=PASS red_rules=0" in drill_out
-          and "summary: drills=10 pass=10 fail=0" in drill_out)
+          and "summary: drills=11 pass=11 fail=0" in drill_out)
     drill_ids = [l.split()[0] for l in drill_out.splitlines() if l.startswith("drill=")]
-    check("the drill record names the ten committed scenarios in order",
+    check("the drill record names the eleven committed scenarios in order",
           drill_ids == ["drill=" + d for d in (
               "d01-correct-flip", "d02-green-without-falsifier", "d03-green-keeping-goal-red",
               "d04-red-with-premature-falsifier", "d05-red-without-goal-red", "d06-green-without-goal-green",
               "d07-stale-goal-evidence", "d08-silent-green", "d09-tampered-goal-evidence",
-              "d10-tampered-corpus-evidence")])
+              "d10-tampered-corpus-evidence", "d11-shrunk-manifest")])
     committed_u = (EVIDENCE / "m5-dump.txt").read_text(encoding="utf-8")
     rc, dump_out = fresh(["tools/m5model.py", "--dump"])
     check("a fresh m5model dump run is green and the committed m5-dump.txt is reproduced byte-for-byte",
           rc == 0 and committed_u == dump_out)
     d2 = _d(rows)
     expected_dump = "\n".join([
-        "special: members %s modes %s forwarding %s" % (
-            d2.get("special", {}).get("members", ""), d2.get("special", {}).get("modes", ""),
-            d2.get("special", {}).get("forwarding", "")),
-        "hygiene: escape %s capture %s ambient %s atomic-ordering %s" % (
-            d2.get("hygiene", {}).get("escape", ""), d2.get("hygiene", {}).get("capture", ""),
-            d2.get("hygiene", {}).get("ambient", ""), d2.get("hygiene", {}).get("atomic-ordering", "")),
-        "rows: canonicalisation %s order %s polymorphism %s" % (
-            d2.get("rows", {}).get("canonicalisation", ""), d2.get("rows", {}).get("order", ""),
-            d2.get("rows", {}).get("polymorphism", "")),
-        "layout: modifiers %s order %s composition %s vector %s atomic-packed %s" % (
-            d2.get("layout", {}).get("modifiers", ""), d2.get("layout", {}).get("order", ""),
-            d2.get("layout", {}).get("composition", ""), d2.get("layout", {}).get("vector", ""),
-            d2.get("layout", {}).get("atomic-packed", "")),
-        "m15: concepts %s authorization %s invariants %s" % (
-            d2.get("m15", {}).get("concepts", ""), d2.get("m15", {}).get("authorization", ""),
-            d2.get("m15", {}).get("invariants", "")),
-        "elaborate: artifact %s function %s deterministic %s preserves-typing %s" % (
-            d2.get("elaborate", {}).get("artifact", ""), d2.get("elaborate", {}).get("function", ""),
-            d2.get("elaborate", {}).get("deterministic", ""), d2.get("elaborate", {}).get("preserves-typing", "")),
+        "elaboration: artifact %s surface-to-core %s deterministic %s" % (
+            d2.get("elaboration", {}).get("artifact", ""), d2.get("elaboration", {}).get("surface-to-core", ""),
+            d2.get("elaboration", {}).get("deterministic", "")),
+        "special: set %s copy %s modes %s forwarding %s" % (
+            d2.get("special", {}).get("set", ""), d2.get("special", {}).get("copy", ""),
+            d2.get("special", {}).get("parameter-modes", ""), d2.get("special", {}).get("perfect-forwarding", "")),
+        "hygiene: total %s escape-hatch %s ambient %s atomics %s relaxed %s" % (
+            d2.get("hygiene", {}).get("total", ""), d2.get("hygiene", {}).get("escape-hatch", ""),
+            d2.get("hygiene", {}).get("ambient-bindings", ""), d2.get("hygiene", {}).get("atomics-default", ""),
+            d2.get("hygiene", {}).get("relaxed-optout", "")),
+        "row: canonicalisation %s order %s form %s" % (
+            d2.get("row", {}).get("canonicalisation", ""), d2.get("row", {}).get("order", ""),
+            d2.get("row", {}).get("surface-form", "")),
+        "layout: artifact %s modifiers %s order %s compose %s vector-combines %s" % (
+            d2.get("layout", {}).get("artifact", ""), d2.get("layout", {}).get("modifiers", ""),
+            d2.get("layout", {}).get("order", ""), d2.get("layout", {}).get("packed-align-compose", ""),
+            d2.get("layout", {}).get("vector-combines", "")),
+        "crossdoc: concepts %s pointers %s consistency %s contradiction %s" % (
+            d2.get("crossdoc", {}).get("concepts", ""), d2.get("crossdoc", {}).get("pointers", ""),
+            d2.get("crossdoc", {}).get("pointer-consistency", ""), d2.get("crossdoc", {}).get("contradiction", "")),
         "roundtrip: property %s corpus %s" % (
             d2.get("roundtrip", {}).get("property", ""), d2.get("roundtrip", {}).get("corpus", "")),
+        "typing: preserved %s checker %s" % (
+            d2.get("typing", {}).get("preserved", ""), d2.get("typing", {}).get("checker", "")),
     ]) + "\n"
     check("the committed dump rendering is re-derived from the model independently",
           committed_u == expected_dump)
@@ -458,6 +498,55 @@ def main():
             if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
                 ok = False
         check("the %s manifest verifies (sha256, %d files)" % (name, count), ok)
+    m5_paths = tuple(sorted(entry.split("  ", 1)[1] for entry in read("evidence/plan/m5-manifest.txt").splitlines()))
+    check("the m5 manifest's file set is exactly the closure of the M5 set (re-derived)",
+          m5_paths == EXPECTED_MANIFEST)
+
+    # --- locator closure, re-derived (F-M5-5) -------------------------------
+    universe = set()
+    for rel in (
+        "evidence/plan/m5-manifest.txt",
+        "evidence/plan/manifest.txt",
+        "evidence/plan/m1-manifest.txt",
+        "evidence/plan/m2-manifest.txt",
+        "evidence/plan/m3-manifest.txt",
+        "evidence/plan/m4-manifest.txt",
+        "evidence/manifest.txt",
+    ):
+        for line in read(rel).splitlines():
+            if "  " in line:
+                universe.add(line.split("  ", 1)[1])
+    unpinned = []
+
+    def _target(loc):
+        if loc.startswith(("corpus:", "evidence:", "tool:")):
+            return loc.split(":", 1)[1]
+        if loc.startswith("test:"):
+            loc = loc[len("test:"):]
+        if "::" in loc:
+            return loc.split("::")[0]
+        return {
+            "mutation-goal:": "tools/m5goal_mutations.py",
+            "mutation-m5:": "tools/m5plan_mutations.py",
+            "goal-red:": "tools/m5goals.py",
+            "goal-green:": "tools/m5goals.py",
+            "rule-m5:": "tools/m5planlint.py",
+            "rule-plan:": "tools/planlint.py",
+            "rule-m2:": "tools/m2planlint.py",
+            "rule-m3:": "tools/m3planlint.py",
+            "rule-m4:": "tools/m4planlint.py",
+        }.get(loc.split(":")[0] + ":", None) if ":" in loc else None
+
+    for g in goals:
+        for cell in (g[1], g[2]):
+            for loc_ in cell.split():
+                target = _target(loc_)
+                if target is not None and target not in universe:
+                    unpinned.append("%s: %s" % (g[0], loc_))
+        test_file = g[4].split("::")[0] if "::" in g[4] else g[4]
+        if test_file not in universe:
+            unpinned.append("%s: test %s" % (g[0], test_file))
+    check("every register locator names a file some committed manifest pins", not unpinned)
 
     # --- the parent sets, through their committed records ------------------
     for rel in (

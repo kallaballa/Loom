@@ -1,11 +1,11 @@
 loom-m5plan-determinism: the M5 plan gate set, deterministically reproduced
 
 m5planlint sha256: fbd11f563f35da3e2d7a24a55653984f9a3a82cfcd4a08c111aa22aec2d7e825
-m5plan_falsify sha256: 2b67d6c70cb26d08c5c92d7bdba1c54fd2aa080654fe8740768d0846227b3848
-m5goals sha256: 7fb2bc67f720f4e375b3c8a01eea9df31f45cbd3e6ea12b49957e560d757a625
-m5model corpus sha256: 8ff7f36c6ed67a9d9a3fed4ccaff0749473a1656ccff18e2d8b5bd42a5c92804
-m5model dump sha256: 2b92cbbc751afa6a732f28f5a1c16fc5f2d434d5bfc43e56bfad67f28dbdc28a
-m5drill sha256: 9a8ff369a8e1f7d98d24a3b08adc1601047107d4d7da98a32834501feb147aba
+m5plan_falsify sha256: d59360f8fde2674c253db77b9891c1ee0293cb756989af9a8c96ba2fdc369f7a
+m5goals sha256: 83b3afd9631eff672062f4478626c46c8227bcd1987f66c872684e13c7393a14
+m5model corpus sha256: 3428da91487f22abea47078602b46267d4693c376e2567e33feef6ab96ce130c
+m5model dump sha256: 3edc721fe9c00b30548cc0c12122aaa7349aa29b060bc1a13a13cf9d5a5ac4f5
+m5drill sha256: 7f4209836ccf8f1d030a08e325b4125d52e4d7b7d4340a8531f44d0c2152cb06
 
 OK   m5planlint runs 1..3 identical (cwd=project)
 OK   m5planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path

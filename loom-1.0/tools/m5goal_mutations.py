@@ -18,8 +18,8 @@ GOAL_MUTATIONS = [
     (
         "m5-mg-011-model-cell",
         "MG-011",
-        "corrupt the committed model's hygiene escape to capture-allowed",
+        "corrupt the committed model's hygiene escape-hatch to escape-allowed",
         MODEL,
-        lambda t: t.replace("hygiene\tescape\tnone", "hygiene\tescape\tcapture-allowed", 1),
+        lambda t: t.replace("hygiene\tescape-hatch\tnone", "hygiene\tescape-hatch\tescape-allowed", 1),
     ),
 ]

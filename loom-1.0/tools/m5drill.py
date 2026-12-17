@@ -6,22 +6,24 @@ protocol a goal must obey to turn green, and the gate's refusal of every
 deviation — is not exercised by the committed mutations alone: they only
 tamper one cell at a time. This drill builds, on copied roots and a
 synthetic loomcore/ (an Elaborate.lean and a Layout.lean that satisfy
-MG-004's artifact-office predicate without a Lean toolchain, because that
+MG-006's artifact-office predicate without a Lean toolchain, because that
 predicate's office is artifact presence, the axiom register and the
-one-artifact law, all Python-checkable), the full transition M5's
+F-M5-1 artifact pin, all Python-checkable), the full transition M5's
 implementation will actually perform, and observes the gate accept it —
 then builds each protocol deviation and observes the gate refuse it.
 
-Ten drills: d01 proves a correctly executed flip is accepted green by
+ten drills: d01 proves a correctly executed flip is accepted green by
 all six rules; d02..d09 prove the gate refuses a green without its
 falsifier, a green still carrying goal-red, a red with a premature
 falsifier, a red without its TDD red, a green without its goal-green
 claim, a stale goal-evidence file, a silent green (register green, live
 red), and a tampered goal-evidence file; d10 proves the gate refuses a
 tampered corpus-evidence file on a root whose manifest was regenerated,
-where the live hash check cannot mask the vacancy — the standing
-non-vacuity witness of the corpus reproduction check (F-M4-3's arm,
-inherited).
+where the live hash check cannot mask the vacancy; d11 proves the gate
+refuses a manifest with one entry removed, the standing witness of the
+manifest-set re-derivation (F-M5-4's arm): the witness re-derives the
+manifest's file set against the pinned closure, so a shrunk pin can no
+longer pass silently under the harness's regeneration.
 
 Writes evidence/plan/m5-drill.txt. Exits 1 if any drill disagrees with
 its expectation. Deterministic: fixed detail strings, sorted output.
@@ -41,8 +43,8 @@ MUT5 = "tools/m5plan_mutations.py"
 GMUT = "tools/m5goal_mutations.py"
 
 FALSIFIER_ENTRY = '''    (
-        "m5-mg-004-unregistered-axiom",
-        "MG-004",
+        "m5-mg-006-unregistered-axiom",
+        "MG-006",
         "add an unregistered axiom to the synthetic loomcore/Elaborate.lean",
         "loomcore",
         lambda t: t + "\\naxiom loom_evil_interface : Nat\\n",
@@ -90,11 +92,11 @@ def flip_register(root, keep_goal_red=False, drop_goal_green=False):
     out = []
     for line in lines:
         cols = line.split("\t")
-        if len(cols) == 8 and cols[0] == "MG-004":
-            red = [x for x in cols[1].split() if keep_goal_red or x != "goal-red:MG-004"]
+        if len(cols) == 8 and cols[0] == "MG-006":
+            red = [x for x in cols[1].split() if keep_goal_red or x != "goal-red:MG-006"]
             if not keep_goal_red:
-                red.append("mutation-goal:m5-mg-004-unregistered-axiom")
-            green = [x for x in cols[2].split() if not drop_goal_green or x != "goal-green:MG-004"]
+                red.append("mutation-goal:m5-mg-006-unregistered-axiom")
+            green = [x for x in cols[2].split() if not drop_goal_green or x != "goal-green:MG-006"]
             cols[1] = " ".join(red)
             cols[2] = " ".join(green)
             cols[6] = "green"
@@ -106,14 +108,14 @@ def flip_register(root, keep_goal_red=False, drop_goal_green=False):
 
 
 def unflip_register(root, drop_goal_red=False):
-    """Leave MG-004 red, optionally stripping its goal-red locator."""
+    """Leave MG-006 red, optionally stripping its goal-red locator."""
     path = root / GOALS
     lines = path.read_text(encoding="utf-8").splitlines()
     out = []
     for line in lines:
         cols = line.split("\t")
-        if len(cols) == 8 and cols[0] == "MG-004" and drop_goal_red:
-            cols[1] = " ".join(x for x in cols[1].split() if x != "goal-red:MG-004")
+        if len(cols) == 8 and cols[0] == "MG-006" and drop_goal_red:
+            cols[1] = " ".join(x for x in cols[1].split() if x != "goal-red:MG-006")
             out.append("\t".join(cols))
         else:
             out.append(line)
@@ -198,6 +200,19 @@ def tamper_corpus_evidence(root):
     path = root / "evidence" / "plan" / "m5-corpus.txt"
     text = path.read_text(encoding="utf-8")
     path.write_text(text.replace("law=", "lex=", 1), encoding="utf-8")
+    return root
+
+
+def shrink_manifest(root):
+    """F-M5-4's standing arm: remove one entry from the regenerated
+    manifest of a correctly flipped root — the witness must re-derive the
+    manifest's file set and refuse the shrunk pin."""
+    path = root / "evidence" / "plan" / "m5-manifest.txt"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text(
+        "\n".join(l for l in lines if not l.endswith(" tools/m5drill.py")) + "\n",
+        encoding="utf-8",
+    )
     return root
 
 
@@ -297,6 +312,17 @@ DRILLS = [
         "a correct flip with the committed corpus evidence tampered after regeneration",
         "refuse",
         lambda r: tamper_corpus_evidence(
+            regen(
+                add_goal_falsifier(flip_register(make_loomcore(r))),
+                falsify=True, goals=True, corpus=True,
+            )
+        ),
+    ),
+    (
+        "d11-shrunk-manifest",
+        "a correct flip with one entry removed from the regenerated manifest",
+        "refuse",
+        lambda r: shrink_manifest(
             regen(
                 add_goal_falsifier(flip_register(make_loomcore(r))),
                 falsify=True, goals=True, corpus=True,

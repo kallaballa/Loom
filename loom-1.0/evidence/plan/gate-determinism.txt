@@ -1,0 +1,8 @@
+loom-plan-determinism: three planlint runs, byte-identical
+
+planlint sha256: 575b7bf9202cda3791fa7b7ed85e9b24cc73c03bcee8fa229f764489b7b74c4d (run 1, run 2, run 3 identical)
+
+committed evidence sha256:
+575b7bf9202cda3791fa7b7ed85e9b24cc73c03bcee8fa229f764489b7b74c4d  evidence/plan/gate-all.txt
+299c40fe7483eff775b3b7ce97536f0626a42568c1d36bc726dadfc06fa2fc1a  evidence/plan/falsifiers.txt
+a737efc1ec684df61269e2b650137a64018e861ad78b8090a2699fa9dc194eb1  evidence/plan/obligations.tsv

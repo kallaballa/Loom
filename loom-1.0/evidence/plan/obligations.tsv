@@ -1,0 +1,56 @@
+id	spec	claim	kind	level	milestone	artifact
+OBS-001	1.2	the five levels A..E are closed and every declaration's level is one of them	check	V3	M2	loomcore/Lattice.lean
+OBS-002	1.3	every cell of T[level][stage] is exactly yes or no	check	V1	M1	tools/loomlint.py rule lattice
+OBS-003	1.3	Theorem 1.1: stage-uniformity of the levels	theorem	V3	M2	loomcore/Lattice.lean
+OBS-004	1.4	the refcount classes are closed and disjoint	check	V3	M2	loomcore/Lattice.lean
+OBS-005	1.5	every declaration's epoch is one of compilation, binary, process, execution	check	V3	M2	loomcore/Lattice.lean
+OBS-006	1.6	a unit at a level cannot depend on content outside that unit (closure by construction)	theorem	V3	M2	loomcore/Lattice.lean
+OBS-007	2.1	the assumption set is closed-ended and lint-pinned	check	V2	M9	loomcore/Assumptions.lean
+OBS-008	2.3	Theorem 2.1: level identity is stable under reordering	invariant	DECLINED	M0	loom-1.1-plan.md honesty
+OBS-009	2.4	the D-51 structural-recursion discipline is decidable and deterministic	check	V3	M4	loomcore/Totality.lean
+OBS-010	2.4	every call chain the D-51 discipline admits terminates	theorem	V3	M4	loomcore/Totality.lean
+OBS-011	2.4	the wrapper falsifier f(wrap(y)) is refused by the discipline	refusal	V3	M4	loomcore/Totality.lean
+OBS-012	2.5	a type may depend on a stage-0 value and never on a stage-1 value	theorem	V3	M3	loomcore/Statics.lean
+OBS-013	2.5	stage-0 evaluation reaches exactly emit and fail	check	V3	M3	loomcore/Statics.lean
+OBS-014	2.6	Fin(n)'s bound is fixed by the use's type at one checked boundary	check	V3	M3	loomcore/Statics.lean
+OBS-015	2.7	slot fill binds at level E and the signature is the key	check	V2	M8	loomcore/Gates.lean
+OBS-016	2.8	each atom-reflex vocabulary word has one meaning (registry bijection)	check	V2	M2	loomcore/Vocabulary.lean
+OBS-017	2.9	a view is a borrow and the writable holder is unique	theorem	V3	M7	loomcore/Regions.lean
+OBS-018	2.10	stage-0 emission order is deterministic (emitted program is a pure function of source)	theorem	V3	M4	loomcore/Evaluator.lean
+OBS-019	2.11	each image vocabulary word has one meaning (registry bijection)	check	V2	M2	loomcore/Vocabulary.lean
+OBS-020	3	the main image is atomic: injected values are a stage distinction	refusal	V2	M9	tests/image_atomicity.py
+OBS-021	4	the Chew fold protocol: one unit, one destination, handler correspondence	theorem	V3	M7	loomcore/Handlers.lean
+OBS-022	5.4	the touchpoint checklist is complete (44 rows) and closed	check	V1	M1	tools/loomlint.py rule touchpoints
+OBS-023	5.3	every shell cell names a registered conversion with an owner	check	V1	M1	tools/loomlint.py rule conversions
+OBS-024	6.1	the surface dialect D0 has one form per construct	check	V1	M1	tools/loomlint.py rule dialect
+OBS-025	6.2	special members are the closed set the section names	check	V2	M5	loomcore/Elaborate.lean
+OBS-026	6.3	regions have dynamic extent and admit recursion (operational account)	theorem	V3	M7	loomcore/Regions.lean
+OBS-027	6.4	the stage-0 effect vocabulary is closed at emit and fail	check	V3	M3	loomcore/Statics.lean
+OBS-028	6.7	hygiene is total: elaboration never captures an unbound name	theorem	V3	M5	loomcore/Elaborate.lean
+OBS-029	6.8	a Name is declared and an Infix elaborates (identifier positions disjoint)	check	V3	M3	loomcore/Statics.lean
+OBS-030	6.9	every effect is one of the closed nine; no third stage-0 effect	check	V3	M3	loomcore/Effects.lean
+OBS-031	6.10	effect rows are not canonicalised: source order is preserved	theorem	V3	M5	loomcore/Elaborate.lean
+OBS-032	6.10	a function with no effect row is pure (checked absence)	check	V3	M3	loomcore/Effects.lean
+OBS-033	6.10	an effect performed and omitted from the row is refused	refusal	V3	M3	loomcore/Effects.lean
+OBS-034	6.11	fail propagates up the row and a handler can resume	theorem	V3	M7	loomcore/Handlers.lean
+OBS-035	6.12	Option(T)/Result(T,E) interconversion: the to-Option direction is free	theorem	V3	M3	loomcore/Statics.lean
+OBS-036	6.13	the layout modifier set and precedence are closed and disjoint	check	V3	M5	loomcore/Layout.lean
+OBS-037	6.14	Int overflow is a checked boundary raising fail(Overflow)	theorem	V3	M6	loomcore/IntLaw.lean
+OBS-038	6.14	no operator wraps; wrapping is the three named library calls	refusal	V3	M6	loomcore/IntLaw.lean
+OBS-039	6.15	Send/Sync are ordinary classes checked at level B against the signature	check	V3	M6	loomcore/SendSync.lean
+OBS-040	6.15	an initializer runs once before main and may not emit	refusal	V2	M8	loomcore/Init.lean
+OBS-041	7.1-7.5	the two runtime interfaces are parameters, not the language	param	V3	M3	loomcore/Runtime.lean
+OBS-042	8.1	the eight trust gates g0..g7 are closed; each is a decidable check with a named refusal	refusal	V2	M8	loomcore/Gates.lean
+OBS-043	8.2	the capability list and the cap sections are a bijection	check	V1	M1	tools/loomlint.py rule caps
+OBS-044	8.11	every shell capability path crosses a registered named conversion (9 rows)	check	V1	M1	tools/loomlint.py rule conversions
+OBS-045	2.4	stage-0 evaluation terminates for all inputs given the discipline	theorem	V3	M4	loomcore/Evaluator.lean
+OBS-046	6.10	rows are polymorphic: higher-order functions pass callbacks' effects through	theorem	V3	M7	loomcore/Effects.lean
+OBS-047	grammar v2	every loom fence parses and the EBNF is well-formed	check	V1	M1	tools/loomparse.py --gate
+OBS-048	2	level identity implies a bit-identical main image (evergreen)	invariant	V2	M9	tests/image_determinism.py
+OBS-049	5.7	the readability SLO	check	DECLINED	M0	loom-1.1-plan.md honesty
+OBS-050	1.7-1.8	the D/U dichotomy and the execution-tier grid are monotone	check	V3	M2	loomcore/Lattice.lean
+OBS-051	9	all ten draft open questions are adjudicated or deferred with a release gate	check	V1	M1	evidence/closure.md
+OBS-052	1.1	G2 does not exist: no construct admits a stage-2 value	refusal	V3	M3	loomcore/Statics.lean
+OBS-053	6.6	the cross-document authorization for M1.5 holds (pointer consistency)	check	V2	M5	loomcore/Elaborate.lean
+OBS-054	5.8	persistence: page pre-allocation and the crash story are as stated (runtime test)	invariant	V2	M9	tests/persistence.py
+OBS-055	4.2	Chew's normative requirements R1..Rn each carry a machine check	check	V3	M7	loomcore/Handlers.lean

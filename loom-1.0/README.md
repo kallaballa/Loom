@@ -10,6 +10,10 @@ difference. Every gate below has been observed red before it is trusted green.
 | Path | What |
 |---|---|
 | `loom-1.0-spec.md` | The validated normative specification. |
+| `loom-1.1-plan.md` | The PROPOSED machine-validated implementation plan (Lean 4 substrate, obligation ledger, milestones M1–M9, decisions D-58…D-65 pending ratification). |
+| `evidence/plan/obligations.tsv` | The obligation ledger: every normative claim's validation level (V1/V2/V3/DECLINED), milestone and artifact. |
+| `tools/planlint.py`, `tools/plan_mutations.py`, `tools/plan_falsify.py` | The plan's own gate set: 4 rules, one committed mutation per rule, all observed red. |
+| `tests/test_plan.py` | 3 tests: plan gates green, every committed mutation red, determinism. |
 | `loom-1.0-syntax.md` | The validated surface-syntax companion (grammar v2, 36 keywords, 14 examples). |
 | `loom-1.0-decisions.md` | The decision log, D-0 to D-56. Every `[D-n]` anchor resolves here. |
 | `evidence/conversions.tsv` | The named-conversions registry (§8.11's committed file). |

@@ -1,0 +1,8 @@
+loom-plan-falsify: one committed mutation per planlint rule
+
+rule=plan_obligations mutation="corrupt OBS-001's level to V4" RED-OBSERVED verdict=FAIL
+rule=plan_coverage mutation="delete OBS-020, leaving spec section 3 uncovered" RED-OBSERVED verdict=FAIL
+rule=plan_anchors mutation="repoint the plan's D-58 cite to the nonexistent D-99" RED-OBSERVED verdict=FAIL
+rule=plan_milestones mutation="delete the M9 row from the milestone table" RED-OBSERVED verdict=FAIL
+
+summary: mutations=4 red_observed=4 not_observed=0

@@ -223,6 +223,22 @@ class M2RedArms(unittest.TestCase):
         }
         self.assertEqual(pinned, expected, "the corpus refusals are not law-pinned")
 
+    def test_a_drifted_pinned_file_reddens_the_determinism_harness(self):
+        """The manifest drift gate (F-M2-3): a pinned file that drifted since
+        the manifest was committed must redden the harness, not be silently
+        re-pinned."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "tools/m2goal_mutations.py"
+            path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            out = subprocess.run(
+                [sys.executable, str(root / "tools/m2plan_determinism.py")],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(out.returncode, 1, "a drifted pinned file did not redden the harness")
+            self.assertIn("FAIL the committed m2 manifest verifies", out.stdout)
+
     def test_a_tampered_goal_evidence_file_reddens_the_witness(self):
         """The non-vacuity arm: the committed-evidence comparison must
         compare against bytes the fresh run has not overwritten."""

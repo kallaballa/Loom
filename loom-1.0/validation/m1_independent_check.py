@@ -218,11 +218,12 @@ def main():
     committed = (EVIDENCE / "m1-gate-all.txt").read_text(encoding="utf-8")
     check("the committed m1-gate-all.txt is reproduced byte-for-byte", committed == lint_out)
 
+    committed_m1f = (EVIDENCE / "m1-falsifiers.txt").read_text(encoding="utf-8")
     rc, falsify_out = fresh(["tools/m1plan_falsify.py"])
     check("a fresh m1plan_falsify run is green (exit 0)", rc == 0)
     check(
-        "the committed m1-falsifiers.txt is reproduced byte-for-byte",
-        (EVIDENCE / "m1-falsifiers.txt").read_text(encoding="utf-8") == falsify_out,
+        "the committed m1-falsifiers.txt is reproduced byte-for-byte (read before the run)",
+        committed_m1f == falsify_out,
     )
     check("the m1 falsifier suite reports 6 mutations, all red", "mutations=6 red_observed=6" in falsify_out)
 

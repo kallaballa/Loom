@@ -112,22 +112,29 @@ def main():
     check("committed m2-drill.txt reproduced by a fresh run",
           committed_d == drill_out)
 
+    manifest_path = EVIDENCE / "m2-manifest.txt"
+    committed_manifest = manifest_path.read_text(encoding="utf-8")
+    committed_ok = True
+    for line in committed_manifest.splitlines():
+        if "  " not in line:
+            committed_ok = False
+            continue
+        digest, rel = line.split("  ", 1)
+        q = PROJECT / rel
+        if not q.exists() or hashlib.sha256(q.read_bytes()).hexdigest() != digest:
+            committed_ok = False
+    check("the committed m2 manifest verifies against the files (sha256)",
+          committed_ok,
+          "evidence/plan/m2-manifest.txt, %d files" % len(MANIFEST_FILES))
+
     manifest = "".join(
         "%s  %s\n"
         % (hashlib.sha256((PROJECT / rel).read_bytes()).hexdigest(), rel)
         for rel in MANIFEST_FILES
     )
-    manifest_path = EVIDENCE / "m2-manifest.txt"
+    check("the regenerated m2 manifest is byte-identical to the committed one (no drift)",
+          manifest == committed_manifest)
     manifest_path.write_text(manifest, encoding="utf-8")
-    stale = [
-        rel
-        for rel in MANIFEST_FILES
-        if hashlib.sha256((PROJECT / rel).read_bytes()).hexdigest()
-        != next(l.split("  ", 1)[0] for l in manifest.splitlines() if l.endswith(" " + rel))
-    ]
-    check("m2 manifest regenerated and every pinned file verifies (sha256)",
-          not stale,
-          "evidence/plan/m2-manifest.txt, %d files" % len(MANIFEST_FILES))
 
     lines = ["loom-m2plan-determinism: the M2 plan gate set, deterministically reproduced", ""]
     lines.append("m2planlint sha256: %s" % sha(in_project))

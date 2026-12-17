@@ -187,6 +187,73 @@ class M1RedArms(unittest.TestCase):
             )
 
 
+class M1NonVacuity(unittest.TestCase):
+    """The committed-evidence audit must audit committed bytes, not bytes
+    the audit's own fresh runs have just overwritten (F-M1-4, F-M1-5)."""
+
+    def test_a_tampered_plan_falsifier_record_reddens_the_witness(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", LEDGER, lambda t: t)
+            path = root / "evidence/plan/falsifiers.txt"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("RED-OBSERVED", "RED-OBSERVE-D", 1),
+                encoding="utf-8",
+            )
+            results = ML.run_rules(root, {"m1_witness"})
+            self.assertEqual(results[0]["verdict"], "fail")
+            self.assertTrue(
+                any("not reproduced" in x["detail"] for x in results[0]["findings"]),
+                "the tampered plan falsifier record was silently healed",
+            )
+
+    def test_a_tampered_1_0_falsifier_record_reddens_the_per_obs_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", LEDGER, lambda t: t)
+            path = root / "evidence/falsifiers.txt"
+            lines = path.read_text(encoding="utf-8").splitlines()
+            out_lines = []
+            hit = False
+            for line in lines:
+                if not hit and "rule=grammar " in line and "RED-OBSERVED" in line:
+                    hit = True
+                    out_lines.append(line.replace("RED-OBSERVED", "RED-OBSERVE-D", 1))
+                else:
+                    out_lines.append(line)
+            self.assertTrue(hit, "the committed record has no grammar red line to tamper")
+            path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+            results = ML.run_rules(root, {"m1_witness"})
+            self.assertEqual(results[0]["verdict"], "fail")
+            self.assertTrue(
+                any("no committed red observation" in x["detail"] for x in results[0]["findings"]),
+                "the tampered 1.0 falsifier record was silently healed",
+            )
+
+    def test_a_tampered_m1_falsifier_record_reddens_the_determinism_harness(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", LEDGER, lambda t: t)
+            path = root / "evidence/plan/m1-falsifiers.txt"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("RED-OBSERVED", "RED-OBSERVE-D", 1),
+                encoding="utf-8",
+            )
+            rc = subprocess.call([sys.executable, str(root / "tools/m1plan_determinism.py")])
+            self.assertEqual(rc, 1, "the tampered m1 falsifier record did not redden the harness")
+
+    def test_a_tampered_pinned_file_reddens_the_manifest_drift_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", LEDGER, lambda t: t)
+            path = root / "tools/m1plan_mutations.py"
+            path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            out = subprocess.run(
+                [sys.executable, str(root / "tools/m1plan_determinism.py")],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(out.returncode, 1, "a drifted pinned file did not redden the harness")
+            self.assertIn("the committed m1 manifest verifies", out.stdout)
+            self.assertIn("FAIL", out.stdout)
+
+
 class M1Pipeline(unittest.TestCase):
     def test_falsifier_suite_exits_0_with_six_red(self):
         out = subprocess.run(

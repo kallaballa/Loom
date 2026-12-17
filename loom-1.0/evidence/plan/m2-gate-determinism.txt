@@ -17,7 +17,8 @@ OK   m2model corpus run 1..2 identical
 OK   committed m2-corpus.txt reproduced by a fresh run
 OK   m2drill runs 1..2 identical
 OK   committed m2-drill.txt reproduced by a fresh run
-OK   m2 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m2-manifest.txt, 28 files
+OK   the committed m2 manifest verifies against the files (sha256) — evidence/plan/m2-manifest.txt, 28 files
+OK   the regenerated m2 manifest is byte-identical to the committed one (no drift)
 
 manifest: 28 files hash-pinned in evidence/plan/m2-manifest.txt
-summary: checks=12 pass=12 fail=0
+summary: checks=13 pass=13 fail=0

@@ -1,0 +1,16 @@
+loom-m4goals: live observation of the twelve micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/Totality.lean is absent
+MG-002 state=red RED-OBSERVED detail=theorem termination_soundness is not stated in Totality.lean
+MG-003 state=red RED-OBSERVED detail=theorem wrapper_falsifier_refused is not stated in Totality.lean
+MG-004 state=red RED-OBSERVED detail=loomcore/Totality.lean is absent
+MG-005 state=red RED-OBSERVED detail=loomcore/Evaluator.lean is absent
+MG-006 state=red RED-OBSERVED detail=theorem stage0_eval_terminates is not stated in Evaluator.lean
+MG-007 state=red RED-OBSERVED detail=theorem emission_order_deterministic is not stated in Evaluator.lean
+MG-008 state=red RED-OBSERVED detail=theorem evaluator_deterministic is not stated in Evaluator.lean
+MG-009 state=red RED-OBSERVED detail=loomcore/RedM4.lean is absent
+MG-010 state=red RED-OBSERVED detail=loomcore/FalsifiersM4.lean is absent
+MG-011 state=green GREEN-OBSERVED detail=m4model green against the spec's 2.4 and 2.10, all five corpus inputs refused, deterministic
+MG-012 state=red RED-OBSERVED detail=10 of the eleven implementation goals are still red
+
+summary: goals=12 red=11 green=1 state_mismatches=0

@@ -1,0 +1,7 @@
+discipline: argument bare-pattern-binder scrutinee parameter-or-earlier-structural-binder general-chain returns-to-head-refused check decidable-deterministic-cacheable
+wrapper: case f(wrap(y)) verdict refused
+soundness: relation pattern-subterm wellfounded yes
+limit: Int not-inductive integer-recursion refused fuel none analysis none
+evaluator: artifact loomcore/Evaluator.lean recursion structural-over-syntax terminates yes deterministic yes
+emission: order dataflow-source-order pure-function-of-source yes
+consequence: compilation-terminates yes typechecking-decidable yes

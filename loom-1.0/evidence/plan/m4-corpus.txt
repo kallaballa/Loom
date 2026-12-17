@@ -1,0 +1,9 @@
+loom-m4-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-009-application-argument.tsv REFUSED verdict=FAIL law=discipline-structural-only
+corpus=obs-010-integer-measure.tsv REFUSED verdict=FAIL law=pattern-subterm-wellfounded
+corpus=obs-011-wrapper-admitted.tsv REFUSED verdict=FAIL law=wrapper-falsifier-refused
+corpus=obs-018-scheduler-order.tsv REFUSED verdict=FAIL law=emission-order-deterministic
+corpus=obs-045-fuel-metering.tsv REFUSED verdict=FAIL law=stage0-eval-terminates
+
+summary: inputs=5 refused=5 accepted=0

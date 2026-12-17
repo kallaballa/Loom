@@ -1,0 +1,7 @@
+special: members destructor-only modes consume,share,borrow forwarding refused
+hygiene: escape none capture unbound-name-refused ambient environment-row atomic-ordering sc-with-relaxed-opt-out
+rows: canonicalisation none order source-order-preserved polymorphism pass-through
+layout: modifiers vector,packed,align order vector-packed-align composition packed-align-compose vector combines-with-nothing atomic-packed refused
+m15: concepts 8-to-12 authorization closed invariants closed-ratified
+elaborate: artifact loomcore/Elaborate.lean function elaborate_core deterministic yes preserves-typing yes
+roundtrip: property parse-pretty-parse-id corpus committed

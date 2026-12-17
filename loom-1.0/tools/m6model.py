@@ -27,6 +27,9 @@ plus the round-trip target the Lean dump must match. It also pins the
 two findings the M6 audit recorded (F-M6-1, F-M6-2): the 6.15 milestone
 split (Send/Sync is M6's row, the initializer law M8's) and the parent
 plan's mutation-corpus ambiguity (the M6 exit cell disambiguates red).
+The hardening audit extended the no-gate law's pin (F-M6-4): the gate
+table must hold exactly g0..g7, so a ninth gate under any name or a
+silently deleted gate reddens the mirror.
 """
 from __future__ import annotations
 
@@ -171,12 +174,27 @@ def verify_against_spec(spec_text, rows):
     ):
         if needle not in sec:
             f.append("spec %s: %r is not found" % (num, needle))
-    # the no-gate law, pinned against 8.1's own table: no gate row is the
-    # Send/Sync crossing
+    # the no-gate law, pinned against 8.1's own table twice over: no gate
+    # row is the Send/Sync crossing (which 6.15 refuses: no gate is added
+    # for it), and the table's identifiers are exactly g0..g7 — the closed
+    # set the no-ninth-gate law leans on. A ninth gate under any name, or
+    # a silently deleted gate, reddens the mirror (F-M6-4's arm).
     table = _section(spec_text, "8.1") or ""
+    gate_ids = []
     for line in table.splitlines():
-        if line.startswith("| `g") and ("Send" in line or "Sync" in line):
+        if not line.startswith("| `g"):
+            continue
+        if "Send" in line or "Sync" in line:
             f.append("spec 8.1: the gate table names the Send/Sync crossing, which 6.15 refuses (no gate is added for it)")
+        m = re.match(r"^\|\s*`(g\d)`\s*\|", line)
+        if m:
+            gate_ids.append(m.group(1))
+    if sorted(gate_ids) != ["g%d" % n for n in range(8)]:
+        f.append(
+            "spec 8.1: the gate table's identifiers are %r, expected exactly g0..g7 "
+            "(the closed set the no-ninth-gate law leans on)"
+            % (sorted(gate_ids),)
+        )
     return f
 
 

@@ -14,7 +14,9 @@ Rules (alphabetical):
                  registry of record, D-60) and the two exit clauses are
                  each named in the document; the milestone table's M6 cell
                  and the ledger agree exactly (the divergence is pinned
-                 empty, where M3's was pinned at {OBS-033}).
+                 empty, where M3's was pinned at {OBS-033}); every corpus
+                 law of the mirror's expectation map is named in the
+                 document (the law pin, F-M6-5).
   m6_goals       the micro-goal register is well-formed: unique contiguous
                  MG-001.., eight columns, closed locator vocabularies,
                  a valid state token, existing test files.
@@ -330,6 +332,22 @@ def rule_m6_anchors(ctx):
     for gid in sorted(goal_ids):
         if gid not in doc:
             f.append(Finding(M6PLAN, "micro-goal %s is not named in the document" % gid))
+    # F-M6-5's repair: the corpus law vocabulary is pinned between the
+    # mirror's expectation map and this document's own words — a law the
+    # mirror expects that the plan does not name (or a silent rename on
+    # either side) reddens this rule surgically.
+    m6model = load_module(ctx.root, "tools/m6model.py")
+    if m6model is None:
+        f.append(Finding("tools/m6model.py", "the mirror checker is missing (the corpus-law pin has no object)"))
+    else:
+        for law in sorted(set(v[0] for v in m6model.CORPUS_EXPECTATIONS.values())):
+            if law not in doc:
+                f.append(
+                    Finding(
+                        M6PLAN,
+                        "corpus law %r is not named in the document (the mirror/plan law pin)" % law,
+                    )
+                )
     divergence = sorted(set(ctx.ledger_m6) ^ set(ctx.table_m6))
     if divergence:
         f.append(
@@ -342,8 +360,8 @@ def rule_m6_anchors(ctx):
     verdict = "fail" if f else "pass"
     return (
         verdict,
-        "%d obligations, %d micro-goals, 2 exit clauses; all anchors resolve; the divergence pinned empty"
-        % (len(ctx.ledger_m6), len(goal_ids)),
+        "%d obligations, %d micro-goals, 2 exit clauses; all anchors resolve; the divergence pinned empty; %d corpus laws pinned to the mirror"
+        % (len(ctx.ledger_m6), len(goal_ids), len(set(v[0] for v in m6model.CORPUS_EXPECTATIONS.values())) if m6model else 0),
         f,
     )
 

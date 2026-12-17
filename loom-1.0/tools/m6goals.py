@@ -272,6 +272,50 @@ def _manifest_verifies(root, rel, count):
     return True
 
 
+def _manifest_entries_verify(root, rel):
+    """Every entry of a manifest verifies live, whatever its length: the
+    shape a not-yet-delivered sibling set's manifest must hold before the
+    M6 exit audit may trust it (F-M6-6's repair — no silent None-entry
+    skip)."""
+    text = _read(root, rel)
+    if text is None:
+        return False
+    lines = [l for l in text.splitlines() if l.strip()]
+    if not lines:
+        return False
+    for line in lines:
+        digest, path = line.split("  ", 1)
+        p = Path(root) / path
+        if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
+            return False
+    return True
+
+
+def _m5_register_all_green(root):
+    """F-M6-3's repair: the exit audit's M5 gate demands M5's committed
+    register — well-formed, all green — not merely a goal runner that
+    observes green. A stub runner with no register, or a register with a
+    red or malformed row, refuses the gate."""
+    text = _read(root, "evidence/plan/m5-microgoals.tsv")
+    if text is None:
+        return False, (
+            "M5's register (evidence/plan/m5-microgoals.tsv) is absent, and M6's exit requires M5's exit "
+            "(the 1.1 plan's total dependency order)"
+        )
+    rows = 0
+    for i, line in enumerate(text.splitlines()):
+        if i == 0 or not line.strip():
+            continue
+        cols = line.split("\t")
+        rows += 1
+        if len(cols) != 8 or cols[6] != "green":
+            gid = cols[0] if cols else "?"
+            return False, "M5's register is malformed or carries a non-green row (%s)" % gid
+    if rows == 0:
+        return False, "M5's register carries no micro-goal rows"
+    return True, "M5's register is well-formed and all green"
+
+
 def _pred_mg012(root):
     results = observe(root, upto=11)
     red = [r["id"] for r in results if r["verdict"] == "red"]
@@ -282,6 +326,9 @@ def _pred_mg012(root):
             "M5's plan is not delivered: its goal runner is absent, and M6's exit requires M5's exit "
             "(the 1.1 plan's total dependency order)"
         )
+    ok, detail = _m5_register_all_green(root)
+    if not ok:
+        return False, detail
     sys.path.insert(0, str(TOOLS))
     import m5goals
 
@@ -335,12 +382,16 @@ def _pred_mg012(root):
         ("evidence/plan/m2-manifest.txt", 28),
         ("evidence/plan/m3-manifest.txt", 30),
         ("evidence/plan/m4-manifest.txt", 24),
-        ("evidence/plan/m5-manifest.txt", None),
         ("evidence/plan/m6-manifest.txt", 22),
     ):
-        if count is None:
-            continue
         checks.append(("%s verifies" % rel, _manifest_verifies(root, rel, count)))
+    # F-M6-6's repair: a delivered M5's manifest is verified live, entry
+    # by entry, whatever its length — never a silent skip.
+    if (Path(root) / "evidence/plan/m5-manifest.txt").exists():
+        checks.append((
+            "evidence/plan/m5-manifest.txt verifies (every entry, live)",
+            _manifest_entries_verify(root, "evidence/plan/m5-manifest.txt"),
+        ))
     failed = [name for name, ok in checks if not ok]
     if failed:
         return False, "the exit audit stack is not green: %s" % ", ".join(failed)

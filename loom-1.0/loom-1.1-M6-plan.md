@@ -83,7 +83,15 @@ after implementation by the Lean decider, as a committed red case
 names the single law it violates (`int-overflow-checked`, `no-operator-wraps`,
 `sendsync-class-not-gate`), the corpus run refuses the input only if the
 findings name that law, and the independent check re-derives the pinning — a
-mutant refused for the wrong reason, or accepted, is a refused corpus run. The
+mutant refused for the wrong reason, or accepted, is a refused corpus run.
+The law vocabulary itself is pinned (F-M6-5): every law the mirror's
+expectation map carries is named in this document, so a silent rename on
+either side reddens `m6_anchors` surgically, and the independent check
+re-derives the pin from its own constants. The no-gate law is pinned
+against §8.1's own table twice over (F-M6-4): no gate row is the
+`Send`/`Sync` crossing, and the table's identifiers are exactly `g0`…`g7`
+— the closed set the no-ninth-gate law leans on, so a ninth gate under
+any name, or a silently deleted gate, reddens the mirror. The
 mirror-to-Lean agreement itself is a committed predicate:
 `loomcore/DumpM6.lean` must print, byte-for-byte, the canonical rendering
 `tools/m6model.py --dump` prints — the round-trip discipline of D-61, applied
@@ -227,7 +235,7 @@ symmetrically, where M3's F-M3-2 pinned a divergence.
 | `MG-009` | `goal-red:MG-009` — no red cases exist to build | `loomcore/RedM6.lean` builds, one `red_case_m6_obs_*` declaration per corpus input (three), matching by name; `theorem mutation_corpus_refused` present in `Typecheck.lean` | `OBS-037`, `OBS-038`, `OBS-039`, `exit:checker` |
 | `MG-010` | `goal-red:MG-010` | `loomcore/FalsifiersM6.lean` builds and refutes the five theorem falsifiers at the spec's named falsifiers (a hard-coded width, a wrapping operator, a ninth-gate crossing, a refused fence, an accepted mutant) | `exit:intoverflow`, `exit:checker` |
 | `MG-011` | all three corpus inputs refused by the mirror now, plus the committed model corruption `mutation-goal:m6-mg-011-model-cell` | the mirror tier green now: `m6model` verifies the model against the spec's §6.14, §6.15, §8.1 and §8.11 sentences, pins F-M6-1 and F-M6-2 and the ledger's M6 artifact rows, refuses every corpus mutant under its pinned law, and runs deterministically | `exit:checker` |
-| `MG-012` | `goal-red:MG-012` — eleven goals still red and M5 not yet delivered | the exit audit: every other goal green; M5's exit audit green (M6's exit requires M5's, per the 1.1 plan's total dependency order — the audit refuses while M5's register is absent or red); `planlint` 6/6, `m1planlint` 6/6, `m2planlint` 6/6, `m3planlint` 6/6, `m4planlint` 6/6, `loomlint` 16/16; all falsifier suites red-observed; all determinism records `fail=0`; all manifests verify | `exit:checker`, `exit:intoverflow` |
+| `MG-012` | `goal-red:MG-012` — eleven goals still red and M5 not yet delivered | the exit audit: every other goal green; M5's exit audit green (M6's exit requires M5's, per the 1.1 plan's total dependency order — the audit demands M5's goal runner, its committed register well-formed and all green, and its manifest verifying entry-by-entry once delivered, and refuses while any of them is absent or red); `planlint` 6/6, `m1planlint` 6/6, `m2planlint` 6/6, `m3planlint` 6/6, `m4planlint` 6/6, `loomlint` 16/16; all falsifier suites red-observed; all determinism records `fail=0`; all manifests verify | `exit:checker`, `exit:intoverflow` |
 
 The three model mutants are, in corpus order: `obs-037-overflow-panic.tsv`
 (overflow is a panic that aborts, not a row fact that fails),
@@ -244,7 +252,7 @@ committed mutation that reddens exactly its own rule
 
 | Rule | Checks |
 |---|---|
-| `m6_anchors` | every `OBS-nnn`, `D-n` and `MG-nnn` this document cites resolves (ledger, decision log, register), every exit clause it cites is one of the two; the three discharged OBS ids and the two exit clauses are each named here; the ledger's M6 rows and the milestone table's M6 cell agree exactly, and the agreement is pinned (a silent change on either side reddens) |
+| `m6_anchors` | every `OBS-nnn`, `D-n` and `MG-nnn` this document cites resolves (ledger, decision log, register), every exit clause it cites is one of the two; the three discharged OBS ids and the two exit clauses are each named here; every corpus law of the mirror's expectation map is named here (the law pin, F-M6-5); the ledger's M6 rows and the milestone table's M6 cell agree exactly, and the agreement is pinned (a silent change on either side reddens) |
 | `m6_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
 | `m6_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m6` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m6goals.py` *and* their observation lines in `evidence/plan/m6-goals.txt`; every goal carries at least one red and one green |
 | `m6_scope` | discharges are closed-world: every token is one of M6's three OBS ids or two exit clauses; every one of the five is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m6-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7) |
@@ -282,7 +290,8 @@ is observed red now and will be refused until its predicate passes.
   falsifier input committed.
 - **M6's exit is gated on M5's exit, and M5's plan does not exist yet.** The
   dependency order of the 1.1 plan is total, and MG-012's predicate refuses
-  the audit while M5's goal runner is absent — the total order is enforced by
+  the audit while M5's goal runner or committed register is absent or any
+  M5 row is red (F-M6-3's hardened gate) — the total order is enforced by
   the register, not by the gate's record checks. When M5's plan lands, its
   register becomes an input of this audit exactly as M4's is today; M6's
   greens cannot be witnessed before M5's are.
@@ -312,12 +321,54 @@ is observed red now and will be refused until its predicate passes.
   itself; this plan's own gates are the plan-of-the-plan, validated by their
   own mutations. A register row for the validator would be circular; the
   falsifier suite is the boundary.
-- **The hardening discipline is inherited, not re-proven.** The F-M4-3 repair
-  (committed-evidence reads hoisted above the first fresh run) and the F-M4-4
-  repair (refusal reasons re-derived by the independent check) are built into
-  this set from birth, each with its committed red arm (`d10` and the
-  unpinned-law test); the M6 audit found no new defect of that family in this
-  set's own machinery, and the arms stay evergreen.
+- **The hardening discipline is inherited, and this set's own audit is
+  recorded here.** The F-M4-3 repair (committed-evidence reads hoisted
+  above the first fresh run) and the F-M4-4 repair (refusal reasons
+  re-derived by the independent check) are built into this set from
+  birth, each with its committed red arm (`d10` and the unpinned-law
+  test). The extension audit this delivery added probed the set's own
+  machinery with adversarial corruptions before extending it and found
+  four real weaknesses, all repaired here, each repair carrying a
+  committed red arm:
+  - **F-M6-3 (M5 exit gate presence-only, real).** The exit audit's M5
+    gate checked only that M5's goal runner existed and observed green:
+    a stub runner — or a delivered M5 whose register was absent or
+    carried a red or malformed row — would pass it vacuously, and the
+    total dependency order would be enforced by a presence check, not a
+    state check. **Repair:** the gate demands M5's committed register
+    (`evidence/plan/m5-microgoals.tsv`) exists, is well-formed, and is
+    all green, *and* that the runner observes green; the probe that
+    planted an all-green stub with no register now refuses the audit.
+    **Arms:** the stub-runner tests (no register; a register with a red
+    row) and a positive control (a stub with a well-formed all-green
+    register passes the gate), so the check cannot rot into a refusal
+    that proves nothing.
+  - **F-M6-4 (ninth-gate probe gap, hardening).** The mirror's no-gate
+    law refused a §8.1 gate-table row naming `Send`/`Sync`, but never
+    checked the table's identifiers are exactly `g0`…`g7` — a ninth gate
+    under any other name, or a silently deleted gate, left the mirror
+    green even though §6.15's "no gate is added" leans on the set being
+    closed at eight. **Repair:** the mirror verifies the table holds
+    exactly `g0`…`g7`; the probes that planted a `g8` row and deleted
+    the `g7` row both redden it now. **Arms:** the ninth-gate and
+    deleted-gate tests; the independent check re-derives the closed-set
+    check from its own constants.
+  - **F-M6-5 (unpinned law vocabulary, hardening).** The three corpus
+    law labels lived only in the mirror's expectation map and the
+    committed corpus evidence; this document named them in prose but
+    nothing refused a silent rename on either side — a law renamed in
+    the tool left the plan stale, and a law renamed in the plan left
+    the evidence unverifiable by anything surgical. **Repair:**
+    `m6_anchors` pins every law of the mirror's expectation map to this
+    document's own words; the probe that renamed a law in the plan
+    reddens exactly `m6_anchors`. **Arms:** the law-rename test and the
+    independent check's from-scratch re-derivation of the pin.
+  - **F-M6-6 (dead manifest entry, minor, repaired).** The exit audit's
+    manifest loop carried a `None`-count entry for the undelivered M5
+    manifest — a silent skip — so a delivered M5 whose manifest drifted
+    would never have been checked at exit. **Repair:** a present M5
+    manifest is verified live, entry by entry, whatever its length.
+    **Arms:** the tampered-M5-manifest test and its positive control.
 - **CI is not a gate of this set.** No claim in this document or its evidence
   depends on a continuous-integration service; the validation surface is the
   committed tools, harnesses and independent check, all of which run
@@ -362,10 +413,13 @@ keeping the 1.1 plan's total dependency order; and the whole is held to
 red-before-green, mutation locality, byte-identical determinism, a
 hash-pinned manifest and a from-scratch independent re-check whose
 committed-evidence comparisons are proven non-vacuous by design, inheriting
-the F-M4-3 and F-M4-4 repairs with their committed red arms. The plan is
-delivered red, by construction: its success condition is that implementing
-M6 turns it green, goal by goal, falsifier by falsifier, until the exit
-audit runs and the ledger's three rows stand at their levels — and the
-checker the 1.1 plan promises becomes the executable thing its §5 words
-name: `Statics.lean`'s decidability instances, run over the corpus, one
-artifact, never a fork.
+the F-M4-3 and F-M4-4 repairs with their committed red arms, and the
+extension audit's own four findings (F-M6-3, F-M6-4, F-M6-5, F-M6-6)
+repaired the same way — each with a committed red arm and a positive
+control, and each re-derived from scratch by the independent check. The
+plan is delivered red, by construction: its success condition is that
+implementing M6 turns it green, goal by goal, falsifier by falsifier,
+until the exit audit runs and the ledger's three rows stand at their
+levels — and the checker the 1.1 plan promises becomes the executable
+thing its §5 words name: `Statics.lean`'s decidability instances, run
+over the corpus, one artifact, never a fork.

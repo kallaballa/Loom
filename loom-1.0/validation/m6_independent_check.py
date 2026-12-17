@@ -187,9 +187,15 @@ def spec_findings(rows):
     ):
         if needle not in flat(num):
             f.append("spec %s: %r is not found" % (num, needle))
+    gate_ids = []
     for line in section("8.1").splitlines():
         if line.startswith("| `g") and ("Send" in line or "Sync" in line):
             f.append("spec 8.1: the gate table names the Send/Sync crossing")
+        m2 = re.match(r"^\|\s*`(g\d)`\s*\|", line)
+        if m2:
+            gate_ids.append(m2.group(1))
+    if sorted(gate_ids) != ["g%d" % n for n in range(8)]:
+        f.append("spec 8.1: the gate table's identifiers are not exactly g0..g7")
     return f
 
 
@@ -227,6 +233,8 @@ def main():
           all(c in m6plan for c in EXIT_CLAUSES))
     bad_exit = [w for w in re.findall(r"exit:([a-z0-9]+)", m6plan) if "exit:" + w not in EXIT_CLAUSES]
     check("every exit clause the M6 plan cites is one of the two", not bad_exit)
+    check("every corpus law is named in the M6 plan (the law pin, F-M6-5)",
+          all(law in m6plan for law in PINNED_LAWS.values()))
 
     # --- the register, re-derived ----------------------------------------
     ids = [g[0] for g in goals if g]

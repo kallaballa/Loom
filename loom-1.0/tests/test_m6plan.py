@@ -455,6 +455,146 @@ class M6RedArms(unittest.TestCase):
             )
 
 
+class M6HardeningArms(unittest.TestCase):
+    """The extension audit's committed red arms: every hardening repair
+    (F-M6-3, F-M6-4, F-M6-5, F-M6-6) is observed red on a corruption and
+    green on a positive control, so the checks cannot rot into refusals
+    that prove nothing."""
+
+    STUB_M5 = (
+        "def observe(root=None, upto=12):\n"
+        "    return [{\"id\": \"MG5-%03d\" % n, \"verdict\": \"green\", \"detail\": \"stub\"}\n"
+        "            for n in range(1, 13)]\n"
+    )
+
+    def _root_with_stub(self, td, register=None, m5_manifest=None):
+        root = build_mutated_root(Path(td) / "h", "goals", lambda t: t)
+        (root / "tools/m5goals.py").write_text(self.STUB_M5, encoding="utf-8")
+        if register is not None:
+            (root / "evidence/plan/m5-microgoals.tsv").write_text(register, encoding="utf-8")
+        if m5_manifest is not None:
+            (root / "evidence/plan/m5-manifest.txt").write_text(m5_manifest, encoding="utf-8")
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("m6goals_hard", root / "tools/m6goals.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return root, mod
+
+    def test_a_stub_m5_runner_without_a_register_does_not_satisfy_the_exit_gate(self):
+        """F-M6-3's red arm: the exit audit's M5 gate demands the committed
+        register, not merely a runner that observes green."""
+        with tempfile.TemporaryDirectory() as td:
+            _root, mod = self._root_with_stub(td)
+            ok, detail = mod._m5_register_all_green(_root)
+            self.assertFalse(ok)
+            self.assertIn("register", detail)
+
+    def test_a_stub_m5_runner_with_a_red_register_row_does_not_satisfy_the_exit_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            register = (
+                "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+                "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-025\ttests/x.py::A::b\tloomcore/Elaborate.lean\tred\tn\n"
+                "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-028\ttests/x.py::A::b\tloomcore/Elaborate.lean\tgreen\tn\n"
+            )
+            _root, mod = self._root_with_stub(td, register=register)
+            ok, detail = mod._m5_register_all_green(_root)
+            self.assertFalse(ok)
+            self.assertIn("non-green", detail)
+
+    def test_a_stub_m5_runner_with_an_all_green_register_passes_the_exit_gate(self):
+        """F-M6-3's positive control: a well-formed all-green register
+        passes the gate, so the refusal above is not vacuous."""
+        with tempfile.TemporaryDirectory() as td:
+            register = (
+                "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+                "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-025\ttests/x.py::A::b\tloomcore/Elaborate.lean\tgreen\tn\n"
+                "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-028\ttests/x.py::A::b\tloomcore/Elaborate.lean\tgreen\tn\n"
+            )
+            _root, mod = self._root_with_stub(td, register=register)
+            ok, _detail = mod._m5_register_all_green(_root)
+            self.assertTrue(ok)
+
+    def test_a_tampered_m5_manifest_fails_the_entry_check(self):
+        """F-M6-6's red arm: a delivered M5's manifest is verified
+        entry-by-entry — a tampered entry refuses the exit audit."""
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as td:
+            register = (
+                "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+                "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-025\ttests/x.py::A::b\tloomcore/Elaborate.lean\tgreen\tn\n"
+            )
+            tampered = "%s  loomcore/Elaborate.lean\n" % ("0" * 64)
+            _root, mod = self._root_with_stub(td, register=register, m5_manifest=tampered)
+            self.assertFalse(mod._manifest_entries_verify(_root, "evidence/plan/m5-manifest.txt"))
+            _root2, mod2 = self._root_with_stub(Path(td) / "h2", register=register)
+            (_root2 / "loomcore").mkdir(parents=True, exist_ok=True)
+            artifact = _root2 / "loomcore/Elaborate.lean"
+            artifact.write_bytes(b"def loomElaborate : Nat := 0\n")
+            valid = "%s  loomcore/Elaborate.lean\n" % hashlib.sha256(artifact.read_bytes()).hexdigest()
+            (_root2 / "evidence/plan/m5-manifest.txt").write_text(valid, encoding="utf-8")
+            self.assertTrue(mod2._manifest_entries_verify(_root2, "evidence/plan/m5-manifest.txt"))
+
+    def test_a_ninth_gate_row_reddens_the_mirror(self):
+        """F-M6-4's red arm: a ninth gate under any name reddens the
+        mirror, even when the row is not the Send/Sync crossing."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            spec_path = root / "loom-1.0-spec.md"
+            text = spec_path.read_text(encoding="utf-8")
+            ninth = ("| `g8` | verifies the spawn crossing `[D-50]` | level `B` | "
+                     "refuses a crossing with no dictionary `[D-50]` | the refusal message names the class `[D-50]` |\n")
+            i = text.index("| `g7` |")
+            j = text.index("\n", i) + 1
+            spec_path.write_text(text[:j] + ninth + text[j:], encoding="utf-8")
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location("m6model_g8", root / "tools/m6model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("g0..g7" in x for x in findings),
+                "the ninth gate row did not redden the mirror's closed-set pin",
+            )
+
+    def test_a_deleted_gate_row_reddens_the_mirror(self):
+        """F-M6-4's second red arm: a silently deleted gate reddens the
+        mirror's closed-set pin."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            spec_path = root / "loom-1.0-spec.md"
+            text = spec_path.read_text(encoding="utf-8")
+            i = text.index("| `g7` |")
+            j = text.index("\n", i) + 1
+            spec_path.write_text(text[:i] + text[j:], encoding="utf-8")
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location("m6model_g7", root / "tools/m6model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("g0..g7" in x for x in findings),
+                "the deleted gate row did not redden the mirror's closed-set pin",
+            )
+
+    def test_a_renamed_corpus_law_in_the_plan_reddens_exactly_the_anchors(self):
+        """F-M6-5's red arm: a silently renamed law label in the plan
+        reddens m6_anchors surgically (the manifest is regenerated, so no
+        hash-check spread can mask the locality)."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(
+                Path(td) / "m",
+                "m6plan",
+                lambda t: t.replace("int-overflow-checked", "int-overflow-unchecked", 1),
+            )
+            failed = _foreign_lint_verdicts(root, None)
+            reds = sorted(r["rule"] for r in failed if r["verdict"] == "fail")
+            self.assertEqual(reds, ["m6_anchors"], "the renamed law reddened %s, not exactly m6_anchors" % reds)
+
+
 class M6Pipeline(unittest.TestCase):
     def test_falsifier_suite_exits_0_with_the_derived_count_all_red_and_surgical(self):
         """The expected count is derived (6 rule mutations plus the

@@ -1,0 +1,18 @@
+loom-m2goals: live observation of the fourteen micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/ is missing lean-toolchain, lakefile.toml, Loom.lean
+MG-002 state=red RED-OBSERVED detail=loomcore/Lattice.lean is absent
+MG-003 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
+MG-004 state=red RED-OBSERVED detail=theorem stage_uniformity is not stated in Lattice.lean
+MG-005 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
+MG-006 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
+MG-007 state=red RED-OBSERVED detail=theorem closure_by_construction is not stated in Lattice.lean
+MG-008 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
+MG-009 state=red RED-OBSERVED detail=loomcore/Vocabulary.lean is absent
+MG-010 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
+MG-011 state=green GREEN-OBSERVED detail=m2model green against the spec, all nine corpus inputs refused, deterministic
+MG-012 state=red RED-OBSERVED detail=loomcore/Red.lean is absent
+MG-013 state=red RED-OBSERVED detail=loomcore/ is absent (the axiom gate has no object)
+MG-014 state=red RED-OBSERVED detail=12 of the thirteen implementation goals are still red
+
+summary: goals=14 red=13 green=1 state_mismatches=0

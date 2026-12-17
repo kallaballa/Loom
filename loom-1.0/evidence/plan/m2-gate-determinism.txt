@@ -1,0 +1,20 @@
+loom-m2plan-determinism: the M2 plan gate set, deterministically reproduced
+
+m2planlint sha256: 42b16e0c533230d4614f843cccce382acb56f9552e746ee6b25fee7e659bc375
+m2plan_falsify sha256: 669d9147f02a9cd4c9499149e544546bdb3d920f056ebe561b95ecaca05e3cc4
+m2goals sha256: 6bbf42a19f9ecfbc3a165f3bcc59a8ec2c4c2819fbe062474d18f65b5b684179
+m2model corpus sha256: faffd0f5a507968ce30836c1de14723968c049849f58c2c25d4c24835c4e137b
+
+OK   m2planlint runs 1..3 identical (cwd=project)
+OK   m2planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m2-gate-all.txt reproduced by a fresh run
+OK   m2plan_falsify runs 1..2 identical
+OK   committed m2-falsifiers.txt reproduced by a fresh run
+OK   m2goals runs 1..2 identical
+OK   committed m2-goals.txt reproduced by a fresh run
+OK   m2model corpus run 1..2 identical
+OK   committed m2-corpus.txt reproduced by a fresh run
+OK   m2 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m2-manifest.txt, 26 files
+
+manifest: 26 files hash-pinned in evidence/plan/m2-manifest.txt
+summary: checks=10 pass=10 fail=0

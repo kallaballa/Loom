@@ -1,0 +1,15 @@
+loom-m3-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-012-g1-dependent-type.tsv REFUSED verdict=FAIL law=downward-dependence
+corpus=obs-013-let-alloc-row.tsv REFUSED verdict=FAIL law=stage0-closed
+corpus=obs-014-third-fin-path.tsv REFUSED verdict=FAIL law=fin-checked-boundary
+corpus=obs-027-io-stage0-row.tsv REFUSED verdict=FAIL law=stage0-closed
+corpus=obs-029-infix-declared.tsv REFUSED verdict=FAIL law=identifier-positions
+corpus=obs-030-tenth-effect.tsv REFUSED verdict=FAIL law=effects-closed-nine
+corpus=obs-032-rowless-impure.tsv REFUSED verdict=FAIL law=row-empty-pure
+corpus=obs-033-omitted-row-entry.tsv REFUSED verdict=FAIL law=row-omission-refused
+corpus=obs-035-implicit-coercion.tsv REFUSED verdict=FAIL law=interconversion-direction
+corpus=obs-041-third-interface.tsv REFUSED verdict=FAIL law=interfaces-parameters
+corpus=obs-052-stage2-value.tsv REFUSED verdict=FAIL law=g2-unrepresentable
+
+summary: inputs=11 refused=11 accepted=0

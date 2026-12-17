@@ -1,0 +1,20 @@
+loom-m3goals: live observation of the sixteen micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/Syntax.lean is absent
+MG-002 state=red RED-OBSERVED detail=loomcore/Effects.lean is absent
+MG-003 state=red RED-OBSERVED detail=loomcore/ is absent (M2's pinned scaffold is not implemented)
+MG-004 state=red RED-OBSERVED detail=theorem stage0_closure is not stated in Statics.lean
+MG-005 state=red RED-OBSERVED detail=theorem typechecking_decidable is not stated in Statics.lean
+MG-006 state=red RED-OBSERVED detail=theorem downward_dependence is not stated in Statics.lean
+MG-007 state=red RED-OBSERVED detail=theorem fin_checked_boundary is not stated in Statics.lean
+MG-008 state=red RED-OBSERVED detail=theorem name_infix_disjoint is not stated in Statics.lean
+MG-009 state=red RED-OBSERVED detail=theorem row_empty_is_pure is not stated in Effects.lean
+MG-010 state=red RED-OBSERVED detail=theorem row_omission_refused is not stated in Effects.lean
+MG-011 state=red RED-OBSERVED detail=theorem to_result_free is not stated in Statics.lean
+MG-012 state=red RED-OBSERVED detail=loomcore/Runtime.lean is absent
+MG-013 state=red RED-OBSERVED detail=theorem g2_unrepresentable is not stated in Statics.lean
+MG-014 state=green GREEN-OBSERVED detail=m3model green against the spec, all eleven corpus inputs refused, deterministic
+MG-015 state=red RED-OBSERVED detail=loomcore/RedM3.lean is absent
+MG-016 state=red RED-OBSERVED detail=14 of the fifteen implementation goals are still red
+
+summary: goals=16 red=15 green=1 state_mismatches=0

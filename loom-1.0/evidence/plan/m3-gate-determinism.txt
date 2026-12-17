@@ -1,0 +1,23 @@
+loom-m3plan-determinism: the M3 plan gate set, deterministically reproduced
+
+m3planlint sha256: 6aa3dca084c93f0c11c64aeb7f0a1157d4154323e02a6a4d176a4b6e21c61551
+m3plan_falsify sha256: e3db7c5e6a9777dfdb5fcfdf1522afaea6c70c8f1fc2f2f00f10e4df1b1bc55e
+m3goals sha256: 0453ff4a0a3ea70eb9f8521d6f9fed4b383ee95877356650fbc8bcabb4c628e1
+m3model corpus sha256: 60b68b9af77eb148bd6e17cfd9e3ac6eb3aa8f77b13d093c98aa4c4f81ff4597
+m3drill sha256: 7ffb3d25f480c1ec1e5b7123f4a7883b9ecc4fc5c7bf9fcc93ce804a03f514b8
+
+OK   m3planlint runs 1..3 identical (cwd=project)
+OK   m3planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m3-gate-all.txt reproduced by a fresh run
+OK   m3plan_falsify runs 1..2 identical
+OK   committed m3-falsifiers.txt reproduced by a fresh run
+OK   m3goals runs 1..2 identical
+OK   committed m3-goals.txt reproduced by a fresh run
+OK   m3model corpus run 1..2 identical
+OK   committed m3-corpus.txt reproduced by a fresh run
+OK   m3drill runs 1..2 identical
+OK   committed m3-drill.txt reproduced by a fresh run
+OK   m3 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m3-manifest.txt, 29 files
+
+manifest: 29 files hash-pinned in evidence/plan/m3-manifest.txt
+summary: checks=12 pass=12 fail=0

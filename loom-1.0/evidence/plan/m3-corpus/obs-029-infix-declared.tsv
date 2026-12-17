@@ -1,0 +1,39 @@
+kind	key	value
+effect	count	9
+effect	id	emit fail alloc async net io native gpu yield
+effect	emit	stage G0 arity 0 legal stage-0-function row emit
+effect	fail	stage G0 G1 arity 1 legal row-declaring-function row fail(E)
+effect	alloc	stage G1 arity 0 legal run-time-function row alloc
+effect	async	stage G1 arity 0 legal run-time-function row async
+effect	net	stage G1 arity 0 legal run-time-function row net
+effect	io	stage G1 arity 0 legal run-time-function row io
+effect	native	stage G1 arity 0 legal run-time-function row native
+effect	gpu	stage G1 arity 0 legal run-time-function row gpu
+effect	yield	stage G1 arity 1 legal row-declaring-function row yield(T)
+stage0	count	2
+stage0	id	emit fail
+let	stage0-effects	emit fail
+dependence	rule	type-on-G0-only
+fin	checked-boundary	Fin.wrap
+fin	literal	stage-0
+fin	bound	fixed-by-use-type
+ident	count	2
+ident	Name	declared
+ident	Infix	elaborates
+ident	disjoint	yes
+ident	Infix-declaration	declared-by-own-declaration
+purity	no-row	pure
+purity	enforcement	checked
+purity	omitted-effect	refused
+runtime	count	2
+runtime	id	scheduler allocator
+runtime	scheduler	param 1 returns 1 row no
+runtime	allocator	param 1 returns 1 row no
+runtime	stage0	no
+conv	free	to_result
+conv	named	ok
+conv	implicit-coercion	none
+g2	exists	no
+stage2	value	no
+core	syntax	staged-families
+core	row	ordered List Effect

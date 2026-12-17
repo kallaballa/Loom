@@ -10,7 +10,9 @@ Prints one line per check and exits 1 on any failure.
 import csv
 import hashlib
 import re
+import shutil
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -204,6 +206,65 @@ def main():
     pinned = [l.split("  ", 1)[1] for l in manifest_lines]
     check("every file pinned by the plan manifest is reached by a goal", set(pinned) <= reached)
 
+    # --- document table <-> register discharges, re-derived --------------
+    doc_rows = {}
+    for line in m1plan.splitlines():
+        m = re.match(r"^\|\s*`(MG-\d{3})`\s*\|", line)
+        if m:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 4:
+                doc_rows[m.group(1)] = [
+                    tok.strip("`") for tok in re.split(r"[,\s]+", cells[3]) if tok.strip("`")
+                ]
+    ok = all(
+        g["id"] in doc_rows and set(doc_rows[g["id"]]) == set(g["discharges"].split())
+        for g in goals
+    )
+    check("the document's micro-goal table agrees with the register's discharges", ok)
+
+    # --- the falsification itself, re-derived from scratch -----------------
+    M1_MUTATIONS = [
+        ("m1_anchors", "loom-1.1-M1-plan.md",
+         lambda t: t.replace("`OBS-024`", "`OBS-099`", 1)),
+        ("m1_goals", "evidence/plan/m1-microgoals.tsv",
+         lambda t: t.replace(
+             "test_exit_2_on_an_unknown_rule\ttools/planlint.py\tthe CLI contract",
+             "test_exit_2_on_an_unknown_rule\ttools/nonexistent.py\tthe CLI contract", 1)),
+        ("m1_ordering", "evidence/plan/m1-microgoals.tsv",
+         lambda t: t.replace("mutation-plan:plan_pointers", "mutation-plan:plan_nonexistent", 1)),
+        ("m1_scope", "evidence/plan/m1-microgoals.tsv",
+         lambda t: t.replace(
+             "\tloom-1.1-plan.md\tsection coverage",
+             "\tREADME.md\tsection coverage", 1)),
+        ("m1_witness", "evidence/plan/obligations.tsv",
+         lambda t: t.replace("tools/loomlint.py rule grammar", "tools/loomlint.py rule dialect", 1)),
+        ("m1_mutations", "tools/m1plan_mutations.py",
+         lambda t: t.replace('(\n        "m1_scope",', '(\n        "m1_scope_unused",', 1)),
+    ]
+    ok = True
+    with tempfile.TemporaryDirectory() as td:
+        for i, (rule, rel, transform) in enumerate(M1_MUTATIONS):
+            src = ROOT / rel
+            original = src.read_text(encoding="utf-8")
+            if transform(original) == original:
+                ok = False
+                continue
+            root = Path(td) / ("m%d" % i)
+            shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            target = root / rel
+            target.write_text(transform(original), encoding="utf-8")
+            p2 = subprocess.run(
+                [sys.executable, str(root / "tools/m1planlint.py"), "--root", str(root)],
+                capture_output=True, text=True,
+            )
+            fails = re.findall(r"^\[FAIL\] (\S+)", p2.stdout, re.M)
+            if p2.returncode != 1 or fails != [rule]:
+                ok = False
+    check(
+        "every committed mutation, re-applied from scratch, reddens exactly its own rule",
+        ok,
+    )
+
     # --- the m1 mutation set, re-derived ---------------------------------
     m1_mutations_src = read("tools/m1plan_mutations.py")
     m1_mut_rules = re.findall(r'\(\s*\n\s*"(m1_[a-z_]+)"', m1_mutations_src)
@@ -224,7 +285,10 @@ def main():
         "the committed m1-falsifiers.txt is reproduced byte-for-byte",
         (EVIDENCE / "m1-falsifiers.txt").read_text(encoding="utf-8") == falsify_out,
     )
-    check("the m1 falsifier suite reports 6 mutations, all red", "mutations=6 red_observed=6" in falsify_out)
+    check(
+        "the m1 falsifier suite reports 6 mutations, all red, local and non-vacuous",
+        "mutations=6 red_observed=6 locality_ok=6 vacuous=0 refused=0" in falsify_out,
+    )
 
     rc, det_out = fresh(["tools/m1plan_determinism.py"])
     check("the m1 determinism harness is green (exit 0)", rc == 0)

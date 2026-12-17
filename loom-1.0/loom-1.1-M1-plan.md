@@ -115,7 +115,9 @@ witness re-derives the check each run, which is the stronger property.
 `tools/m1planlint.py` reads this document, the register, the plan, the ledger
 and the decision log; six rules, each with a committed mutation that reddens
 exactly its own rule (`tools/m1plan_mutations.py`, observed by
-`tools/m1plan_falsify.py` into `evidence/plan/m1-falsifiers.txt`):
+`tools/m1plan_falsify.py` into `evidence/plan/m1-falsifiers.txt`; the suite
+also enforces locality — a mutation that reddens any other rule is refused —
+and non-vacuity — a mutation that changes nothing is refused):
 
 | Rule | Checks |
 |---|---|
@@ -124,7 +126,7 @@ exactly its own rule (`tools/m1plan_mutations.py`, observed by
 | `m1_ordering` | every locator resolves: `mutation-plan`/`mutation-1.0` reds resolve to committed mutation entries *and* to their `RED-OBSERVED` lines in the committed falsifier evidence; `test` reds name existing methods; `rule-plan`/`rule-m1` greens name real rules; every goal carries at least one red and one green |
 | `m1_scope` | discharges are closed-world: every token is one of M1's eight OBS ids or five exit clauses; every one of the thirteen is discharged by at least one goal; every file pinned by `evidence/plan/manifest.txt` is reached by some goal's locators |
 | `m1_witness` | the live red/green audit: `planlint` green and its committed `gate-all.txt` reproduced; the plan falsifier 6/6 red and reproduced; the committed determinism record `fail=0`; the plan manifest verifies; the plan independent check passes; `loomlint` 16/16 and the 1.0 falsifier 19/19; and the per-OBS audit — each discharged row's artifact resolves, its gate is green fresh, its named `loomlint` rule has a committed red, the parse gate reproduces `gate-parse.txt`, and `closure.md`'s anchors resolve |
-| `m1_mutations` | `tools/m1plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red |
+| `m1_mutations` | `tools/m1plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red, verifies it reddens exactly its own rule, and refuses a vacuous mutation |
 
 The set carries the rest of the discipline unchanged: the determinism harness
 `tools/m1plan_determinism.py` (three runs, two working directories, committed
@@ -132,7 +134,9 @@ evidence byte-for-byte, manifest regenerated and verified, into
 `evidence/plan/m1-gate-determinism.txt`); the green run committed in
 `evidence/plan/m1-gate-all.txt`; ten files hash-pinned in
 `evidence/plan/m1-manifest.txt`; and `validation/m1_independent_check.py`
-re-derives every check from scratch, importing nothing from `tools/`. This
+re-derives every check from scratch, importing nothing from `tools/` —
+including the falsification itself: it re-applies every committed mutation
+with its own copy of the text change and observes each red and local. This
 document is therefore subject to the same discipline it executes: every rule
 above was observed red before it is trusted green.
 
@@ -155,7 +159,9 @@ above was observed red before it is trusted green.
   micro-goal for `m1planlint` itself; the M1-plan's own gates are the plan-of-
   the-plan, validated by their own mutations exactly as `loom-1.1-plan.md` §10
   gated its own delivery. A register row for the validator would be circular;
-  the falsifier suite is the boundary.
+  the falsifier suite is the boundary — and the falsifier suite's own refusal behavior
+  (vacuity, locality) is observed red by a committed test arm in
+  `tests/test_m1plan.py`, so the meta-level is not self-certified prose either.
 - **Lean's kernel, `mathlib`, and the V3 rows are untouched by M1**; nothing in
   this document narrows the trust statement of D-58's honesty clause.
 

@@ -48,9 +48,13 @@ MUTATIONS = [
     ),
     (
         "m1_scope",
-        "corrupt MG-010's discharge to the unknown clause exit:manfiest",
+        "move MG-005's artifact to README.md so loom-1.1-plan.md is reached by no goal",
         GOALS,
-        lambda t: t.replace("exit:manifest", "exit:manfiest", 1),
+        lambda t: t.replace(
+            "\tloom-1.1-plan.md\tsection coverage",
+            "\tREADME.md\tsection coverage",
+            1,
+        ),
     ),
     (
         "m1_witness",

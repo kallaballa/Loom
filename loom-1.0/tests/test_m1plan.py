@@ -108,6 +108,25 @@ class M1RedArms(unittest.TestCase):
     """The committed red arms of micro-goals MG-008..MG-013."""
 
     def test_mg_008_a_noop_mutation_refuses_the_suite(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", LEDGER, lambda t: t)
+            pm = root / "tools/plan_mutations.py"
+            pm.write_text(
+                pm.read_text(encoding="utf-8").replace(
+                    r"\tcheck\tV4\tM2", r"\tcheck\tV3\tM2"
+                ),
+                encoding="utf-8",
+            )
+            rc = subprocess.call(
+                [sys.executable, str(root / "tools/plan_falsify.py")]
+            )
+            self.assertEqual(rc, 1)
+            self.assertIn(
+                "NOT-OBSERVED",
+                (root / "evidence/plan/falsifiers.txt").read_text(encoding="utf-8"),
+            )
+
+    def test_meta_falsify_refuses_vacuous_and_nonlocal_mutations(self):
         out, rc = run_suite(
             [
                 (
@@ -119,7 +138,19 @@ class M1RedArms(unittest.TestCase):
             ]
         )
         self.assertEqual(rc, 1)
-        self.assertIn("NOT-OBSERVED", out)
+        self.assertIn("VACUOUS", out)
+        out, rc = run_suite(
+            [
+                (
+                    "m1_anchors",
+                    "a change that reddens m1_anchors and m1_witness at once",
+                    LEDGER,
+                    lambda t: t.replace("OBS-002\t1.3", "OBS-202\t1.3", 1),
+                )
+            ]
+        )
+        self.assertEqual(rc, 1)
+        self.assertIn("locality=FAIL", out)
 
     def test_mg_009_a_tampered_gate_reddens_the_harness(self):
         with tempfile.TemporaryDirectory() as td:
@@ -195,7 +226,9 @@ class M1Pipeline(unittest.TestCase):
             text=True,
         )
         self.assertEqual(out.returncode, 0)
-        self.assertIn("mutations=6 red_observed=6", out.stdout)
+        self.assertIn(
+            "mutations=6 red_observed=6 locality_ok=6 vacuous=0 refused=0", out.stdout
+        )
 
     def test_determinism_harness_exits_0(self):
         out = subprocess.run(

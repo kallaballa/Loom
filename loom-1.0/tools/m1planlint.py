@@ -263,8 +263,38 @@ def rule_m1_goals(ctx):
                 "ids are not contiguous MG-001..MG-%03d (found %d rows)" % (len(nums), len(nums)),
             )
         )
+
+    doc_rows = {}
+    if ctx.m1plan:
+        for line in ctx.m1plan.splitlines():
+            m = re.match(r"^\|\s*`(MG-\d{3})`\s*\|", line)
+            if m:
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) >= 4:
+                    doc_rows[m.group(1)] = [
+                        tok.strip("`") for tok in re.split(r"[,\s]+", cells[3]) if tok.strip("`")
+                    ]
+    for lineno, cols in ctx.rows:
+        if len(cols) != 7:
+            continue
+        gid = cols[0]
+        loc = "%s:%d" % (GOALS, lineno)
+        if gid not in doc_rows:
+            f.append(Finding(M1PLAN, "micro-goal %s has no row in the document's table" % gid))
+        elif set(doc_rows[gid]) != set(cols[3].split()):
+            f.append(
+                Finding(
+                    loc,
+                    "%s's discharges differ between the document's table and the register" % gid,
+                )
+            )
     verdict = "fail" if f else "pass"
-    return verdict, "%d micro-goal rows well-formed, ids contiguous" % len(ctx.rows), f
+    return (
+        verdict,
+        "%d micro-goal rows well-formed, ids contiguous; document and register agree"
+        % len(ctx.rows),
+        f,
+    )
 
 
 def _falsifier_lines(ctx, rel):

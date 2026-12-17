@@ -71,6 +71,8 @@ def main():
     committed_f = (EVIDENCE / "m1-falsifiers.txt").read_text(encoding="utf-8")
     check("committed m1-falsifiers.txt reproduced by a fresh run",
           committed_f == falsify_out)
+    check("m1plan_falsify from a foreign cwd identical",
+          run(falsify_args, alt) == falsify_out)
 
     manifest = "".join(
         "%s  %s\n"

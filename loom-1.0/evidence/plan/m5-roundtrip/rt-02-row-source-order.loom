@@ -1,0 +1,4 @@
+## the row is written in the source order of the body: net, then fail
+def fetch(cfg: Config) -> Page ! net, fail(Bad)
+    let raw = read(cfg)
+    build(raw)

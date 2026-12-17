@@ -1,0 +1,29 @@
+loom-m5plan-determinism: the M5 plan gate set, deterministically reproduced
+
+m5planlint sha256: 34b716d4235a13115ea63f6289d9fe3c163fea91985f82c1ab900924d8128700
+m5plan_falsify sha256: 22ddf0c72634e9b7226ee8756fc3818af560a0ff7e4740a2e8ae4b5a7f836c52
+m5goals sha256: 68ab35cb5be5d0564518aed0c877ded730d7ca0e64a6ac5c68240d1d84e269dc
+m5model corpus sha256: 69207bebc513ac25228c6ef699450498812e735f6948a6660d8896deef47017b
+m5model roundtrip sha256: 7a35aad14c2b004df8ea738759ac6dbb149f81792c69739aa675c8998e90a60a
+m5model dump sha256: 550ca1f04b8cffb96f64c82d05a78b6d135f9b9549b12ec951e4d2ce7e82a7be
+m5drill sha256: 9a8ff369a8e1f7d98d24a3b08adc1601047107d4d7da98a32834501feb147aba
+
+OK   m5planlint runs 1..3 identical (cwd=project)
+OK   m5planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m5-gate-all.txt reproduced by a fresh run
+OK   m5plan_falsify runs 1..2 identical
+OK   committed m5-falsifiers.txt reproduced by a fresh run
+OK   m5goals runs 1..2 identical
+OK   committed m5-goals.txt reproduced by a fresh run
+OK   m5model corpus run 1..2 identical
+OK   committed m5-corpus.txt reproduced by a fresh run
+OK   m5model roundtrip run 1..2 identical
+OK   committed m5-roundtrip.txt reproduced by a fresh run
+OK   m5model dump run 1..2 identical
+OK   committed m5-dump.txt reproduced by a fresh run
+OK   m5drill runs 1..2 identical
+OK   committed m5-drill.txt reproduced by a fresh run
+OK   m5 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m5-manifest.txt, 33 files
+
+manifest: 33 files hash-pinned in evidence/plan/m5-manifest.txt
+summary: checks=16 pass=16 fail=0

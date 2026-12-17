@@ -1,0 +1,12 @@
+loom-m5-roundtrip: the committed green corpus of the pretty-print round-trip
+
+rt=rt-01-pure-function.loom shape=OK
+rt=rt-02-row-source-order.loom shape=OK
+rt=rt-03-row-single-effect.loom shape=OK
+rt=rt-04-destructor.loom shape=OK
+rt=rt-05-layout-packed-align.loom shape=OK
+rt=rt-06-layout-vector.loom shape=OK
+rt=rt-07-infix-elaborates.loom shape=OK
+rt=rt-08-match-structural.loom shape=OK
+
+summary: inputs=8 ok=8 refused=0

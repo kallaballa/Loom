@@ -1,0 +1,5 @@
+## a single-effect row keeps its one-element order
+def parse(text: String) -> Ast ! fail(ParseError)
+    match parse_impl(text)
+        Ok(a) => a
+        Err(e) => fail(e)

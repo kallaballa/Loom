@@ -1,0 +1,4 @@
+## the destructor is the one special member of the closed set
+struct Conn
+    fd: Int
+    destructor(self) { }

@@ -1,0 +1,4 @@
+## packed composes with align: the interior is packed, the whole value is eight-byte aligned
+struct Page layout(packed, align: 8)
+    header: Array(16, UInt8)
+    body: Array(496, UInt8)

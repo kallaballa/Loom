@@ -1,0 +1,5 @@
+## a match arm introduces the pattern binders that hygiene protects
+def area(s: Shape) -> Float64
+    match s
+        Shape.Circle(r) => 3.141592653589793 * r * r
+        Shape.Rect(w, h) => w * h

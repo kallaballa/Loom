@@ -1,0 +1,9 @@
+loom-m5-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-025-copy-constructor.tsv REFUSED verdict=FAIL law=special-members-closed
+corpus=obs-028-escape-hatch.tsv REFUSED verdict=FAIL law=hygiene-total
+corpus=obs-031-row-canonicalised.tsv REFUSED verdict=FAIL law=row-source-order
+corpus=obs-036-fourth-modifier.tsv REFUSED verdict=FAIL law=layout-modifiers-closed
+corpus=obs-053-open-authorisation.tsv REFUSED verdict=FAIL law=authorization-closed
+
+summary: inputs=5 refused=5 accepted=0

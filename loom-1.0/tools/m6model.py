@@ -19,7 +19,11 @@ Three offices, all deterministic (sorted findings, no clock, no randomness):
              evidence/plan/m6-corpus/ (a mutant is a corrupted model that
              must FAIL the same checks, under its pinned law) and write
              evidence/plan/m6-corpus.txt; exits 1 if any mutant is
-             accepted or refused under the wrong law.
+             accepted or refused under the wrong law. The corpus is a
+             closed set (F-M6-7): exactly the three committed names, each
+             a single-cell deviation of the committed model — a deleted
+             input, a smuggled fourth file and a multi-cell mutant are
+             all refused corpus runs.
 
 The mirror is not the normative artifact (the Lean definitions are, at
 V3, the level D-59 assigns); its office is red observability, today,
@@ -317,13 +321,41 @@ CORPUS_EXPECTATIONS = {
 }
 
 
+def _cell_diff_count(model_rows, mutant_rows):
+    """The number of cells in which the mutant deviates from the model
+    (changed, missing or extra). The corpus family is pinned at one: a
+    mutant is a single-cell corruption of the committed model (F-M6-7)."""
+    a = {(k, key): v for k, key, v in model_rows}
+    b = {(k, key): v for k, key, v in mutant_rows}
+    diff = 0
+    for key in sorted(set(a) | set(b)):
+        if a.get(key) != b.get(key):
+            diff += 1
+    return diff
+
+
 def run_corpus(root=PROJECT):
-    """Refuse every committed corpus mutant; returns (lines, ok)."""
+    """Refuse every committed corpus mutant; returns (lines, ok).
+
+    The corpus is a closed set (F-M6-7): exactly the three committed
+    names, each a single-cell deviation of the committed model. A deleted
+    input, a smuggled fourth file — however correctly refused — and a
+    multi-cell mutant under a committed name are all refused corpus runs:
+    the run is green only on the corpus it was committed."""
     root = Path(root)
     lines = ["loom-m6-corpus: one committed falsifier input per discharged OBS row", ""]
     refused = 0
     accepted = []
+    malformed = []
     corpus = sorted((root / CORPUS).glob("*.tsv"))
+    present = [p.name for p in corpus]
+    expected = sorted(CORPUS_EXPECTATIONS)
+    committed_rows = load_model((root / MODEL).read_text(encoding="utf-8"))
+    if present != expected:
+        lines.append(
+            "corpus-set REFUSED verdict=FAIL expected=%s found=%s"
+            % (",".join(expected), ",".join(present) if present else "none")
+        )
     for path in corpus:
         try:
             rows = load_model(path.read_text(encoding="utf-8"))
@@ -332,8 +364,16 @@ def run_corpus(root=PROJECT):
             findings += verify_against_spec(spec, rows)
         except ValueError as e:
             findings = [str(e)]
-        law, expected = CORPUS_EXPECTATIONS.get(path.name, (None, None))
-        if findings and expected is not None and expected not in "\n".join(findings):
+        law, expected_reason = CORPUS_EXPECTATIONS.get(path.name, (None, None))
+        cells = _cell_diff_count(committed_rows, rows)
+        if cells != 1:
+            malformed.append(path.name)
+            lines.append(
+                "corpus=%s REFUSED verdict=FAIL law=%s MALFORMED (%d cells differ from the committed model; the family is pinned at one)"
+                % (path.name, law or "?", cells)
+            )
+            continue
+        if findings and expected_reason is not None and expected_reason not in "\n".join(findings):
             accepted.append(path.name)
             lines.append(
                 "corpus=%s REFUSED verdict=FAIL law=%s UNPINNED (the findings do not name the pinned law)"
@@ -347,7 +387,7 @@ def run_corpus(root=PROJECT):
             lines.append("corpus=%s ACCEPTED verdict=PASS (the mutant was not refused)" % path.name)
     lines.append("")
     lines.append("summary: inputs=%d refused=%d accepted=%d" % (len(corpus), refused, len(accepted)))
-    return lines, (not accepted)
+    return lines, (not accepted and not malformed and present == expected)
 
 
 def main(argv=None):

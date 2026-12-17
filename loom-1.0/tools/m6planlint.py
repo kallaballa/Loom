@@ -25,7 +25,9 @@ Rules (alphabetical):
                  mutation reds to committed mutations and their
                  RED-OBSERVED lines; goal-red/goal-green to predicates and
                  their observation lines; every goal carries at least one
-                 red and one green.
+                 red and one green; every locator that names an m6-set
+                 file (a corpus input, a tool or evidence path) names a
+                 file the m6 manifest pins (the locator pin, F-M6-9).
   m6_scope       discharges are closed-world (M6's three OBS ids and two
                  exit clauses), every commitment is discharged, every goal
                  discharges one, and every pinned file that is not the
@@ -44,10 +46,12 @@ Rules (alphabetical):
                  ledger's M6 artifact rows; every file pinned by the m6
                  manifest verifies live (sha256); every committed-evidence
                  read is hoisted above the first fresh run (the F-M4-3
-                 discipline inherited from birth); the committed drill
-                 record holds the ten named scenarios in their expected
-                 shape; and the M1, M2, M3 and M4 plans' committed evidence
-                 still holds.
+                 discipline inherited from birth); the manifest's pinned
+                 set is exactly the determinism harness's file list, in
+                 both directions (the membership pin, F-M6-8); the
+                 committed drill record holds the ten named scenarios in
+                 their expected shape; and the M1, M2, M3 and M4 plans'
+                 committed evidence still holds.
   m6_mutations   tools/m6plan_mutations.py carries exactly one committed
                  mutation per rule of this gate set.
 """
@@ -88,6 +92,14 @@ GREEN_RE = re.compile(
 )
 DISCHARGE_RE = re.compile(r"^(?:OBS-\d{3}|exit:[a-z0-9]+)$")
 STATE_RE = re.compile(r"^(?:red|green)$")
+
+
+def _is_m6_set_file(rel):
+    """A file of this set: the plan document itself, or any file whose
+    name carries the m6 prefix (F-M6-9's locator pin). Parent-set files
+    (axiomlint, the parent plans' evidence) are exempt — their pinning is
+    their own sets' office."""
+    return rel == M6PLAN or Path(rel).name.startswith("m6")
 
 VALIDATOR_SET = {
     "tools/m6planlint.py",
@@ -447,16 +459,27 @@ def rule_m6_ordering(ctx):
                 name = rel.rsplit("/", 1)[-1]
                 if not ctx.exists(rel):
                     f.append(Finding(loc, "%s: corpus input %s does not exist" % (gid, rel)))
-                elif not any(
-                    l.startswith("corpus=%s " % name) and "REFUSED" in l for l in corpus_ev
-                ):
-                    f.append(
-                        Finding(
-                            loc,
-                            "%s: corpus input %s has no REFUSED line in the committed corpus evidence"
-                            % (gid, name),
+                else:
+                    if _is_m6_set_file(rel):
+                        m6_pinned = {rel_ for rel_, _ok in ctx.m6_manifest}
+                        if rel not in m6_pinned:
+                            f.append(
+                                Finding(
+                                    loc,
+                                    "%s: corpus input %s is an m6-set file the m6 manifest does not pin (the locator pin)"
+                                    % (gid, rel),
+                                )
+                            )
+                    if not any(
+                        l.startswith("corpus=%s " % name) and "REFUSED" in l for l in corpus_ev
+                    ):
+                        f.append(
+                            Finding(
+                                loc,
+                                "%s: corpus input %s has no REFUSED line in the committed corpus evidence"
+                                % (gid, name),
+                            )
                         )
-                    )
             elif loc_.startswith("mutation-m6:"):
                 rule = loc_.split(":")[1]
                 if rule not in mut_rules:
@@ -540,6 +563,21 @@ def rule_m6_ordering(ctx):
                                 "%s: green evidence %s is pinned but does not verify" % (gid, rel),
                             )
                         )
+                    # F-M6-9's repair: a locator that names a file of this
+                    # set must name a *pinned* file of this set — the
+                    # manifest is the integrity mechanism, and a green
+                    # cell (or a corpus red) citing an unpinned m6 file
+                    # silently steps outside it.
+                    if _is_m6_set_file(rel):
+                        m6_pinned = {rel_ for rel_, _ok in ctx.m6_manifest}
+                        if rel not in m6_pinned:
+                            f.append(
+                                Finding(
+                                    loc,
+                                    "%s: locator %s names an m6-set file that the m6 manifest does not pin (the locator pin)"
+                                    % (gid, loc_),
+                                )
+                            )
     verdict = "fail" if f else "pass"
     return verdict, "every red and green locator resolves; reds are committed evidence", f
 
@@ -743,6 +781,67 @@ def rule_m6_witness(ctx):
                     "the pinned file %s does not verify (sha256)" % rel,
                 )
             )
+
+    # F-M6-8's repair: the manifest's *membership* is pinned live, in both
+    # directions. The harness list catches a manifest that drifts from it,
+    # and the filesystem derivation catches the joint shrink — a file
+    # dropped from the harness list *and* the manifest still exists on
+    # disk, so "every m6-set file on disk is pinned" reddens the witness
+    # even when attacker and harness agree.
+    det = load_module(ctx.root, "tools/m6plan_determinism.py")
+    if det is None:
+        f.append(Finding("tools/m6plan_determinism.py", "the determinism harness is missing (the membership pin has no object)"))
+    else:
+        pinned = {rel for rel, _ok in ctx.m6_manifest}
+        expected = set(det.MANIFEST_FILES)
+        missing = sorted(expected - pinned)
+        extra = sorted(pinned - expected)
+        if missing:
+            f.append(
+                Finding(
+                    "evidence/plan/m6-manifest.txt",
+                    "the manifest does not pin %s (the membership pin)" % ", ".join(missing),
+                )
+            )
+        if extra:
+            f.append(
+                Finding(
+                    "evidence/plan/m6-manifest.txt",
+                    "the manifest pins %s, which the determinism harness's file list does not name (the membership pin)"
+                    % ", ".join(extra),
+                )
+            )
+    # the m6-set files on disk, per the family convention: the manifest and
+    # the determinism record pin nothing themselves (the manifest cannot pin
+    # itself, and the record is the harness's own regenerated output)
+    on_disk = {M6PLAN, "validation/m6_independent_check.py", "tests/test_m6plan.py"}
+    tools_dir = ctx.root / "tools"
+    if tools_dir.is_dir():
+        on_disk |= {"tools/" + p.name for p in sorted(tools_dir.glob("m6*.py")) if p.is_file()}
+    plan_dir = ctx.root / "evidence" / "plan"
+    if plan_dir.is_dir():
+        for p in sorted(plan_dir.iterdir()):
+            if (
+                p.is_file()
+                and p.name.startswith("m6")
+                and p.name not in ("m6-manifest.txt", "m6-gate-determinism.txt")
+            ):
+                on_disk.add("evidence/plan/" + p.name)
+    corpus_dir = plan_dir / "m6-corpus"
+    if corpus_dir.is_dir():
+        for p in sorted(corpus_dir.iterdir()):
+            if p.is_file():
+                on_disk.add("evidence/plan/m6-corpus/" + p.name)
+    pinned = {rel for rel, _ok in ctx.m6_manifest}
+    unpinned = sorted(on_disk - pinned)
+    if unpinned:
+        f.append(
+            Finding(
+                "evidence/plan/m6-manifest.txt",
+                "the m6-set file(s) %s exist on disk but the manifest does not pin them (the membership pin)"
+                % ", ".join(unpinned),
+            )
+        )
 
     committed = committed_drill
     if committed is None:

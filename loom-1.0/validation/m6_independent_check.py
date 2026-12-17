@@ -301,9 +301,18 @@ def main():
           spec_findings(rows) == [])
     refused = 0
     reasons_ok = True
+    single_cell_ok = True
     corpus_files = sorted(p.name for p in (ROOT / "evidence/plan/m6-corpus").iterdir())
+    committed_model = model_rows("evidence/plan/m6-model.tsv")
     for name in corpus_files:
         mrows = model_rows("evidence/plan/m6-corpus/" + name)
+        # F-M6-7's re-derivation: the corpus is a closed set of single-cell
+        # deviations of the committed model.
+        a = {(k, key): v for k, key, v in committed_model}
+        b = {(k, key): v for k, key, v in mrows}
+        cells = sum(1 for key in sorted(set(a) | set(b)) if a.get(key) != b.get(key))
+        if cells != 1:
+            single_cell_ok = False
         findings = closure_findings(mrows) + spec_findings(mrows)
         refused += 1 if findings else 0
         # the F-M4-4 discipline, inherited from birth: the refusal's *reason*
@@ -311,8 +320,13 @@ def main():
         # names must be present in the from-scratch closure re-derivation,
         # so a mutant refused under the wrong law (or an evidence file
         # edited to match one) reddens the independent check.
-        if not any(x.startswith(PINNED_REASONS[name]) for x in findings):
+        reason = PINNED_REASONS.get(name)
+        if reason is None or not any(x.startswith(reason) for x in findings):
             reasons_ok = False
+    check("the corpus is the closed set of three committed names (F-M6-7)",
+          corpus_files == sorted(PINNED_LAWS))
+    check("every corpus input is a single-cell deviation of the committed model (F-M6-7)",
+          single_cell_ok)
     check("every corpus input is refused by the independent closure re-derivation",
           refused == len(corpus_files) and len(corpus_files) == 3)
     check("every corpus refusal's reason matches its pinned law (re-derived)",
@@ -439,6 +453,40 @@ def main():
     rc, det_out = fresh(["tools/m6plan_determinism.py"])
     check("the m6 determinism harness is green (exit 0)", rc == 0)
     check("the m6 harness reports no failed check", " fail=0" in det_out)
+
+    # --- F-M6-8's re-derivation: every m6-set file on disk is pinned --------
+    manifest_entries = set()
+    for entry in read("evidence/plan/m6-manifest.txt").splitlines():
+        _digest, path = entry.split("  ", 1)
+        manifest_entries.add(path)
+    on_disk = {"loom-1.1-M6-plan.md", "validation/m6_independent_check.py", "tests/test_m6plan.py"}
+    on_disk |= {"tools/" + p.name for p in (ROOT / "tools").glob("m6*.py") if p.is_file()}
+    for p in (ROOT / "evidence/plan").iterdir():
+        if (
+            p.is_file()
+            and p.name.startswith("m6")
+            and p.name not in ("m6-manifest.txt", "m6-gate-determinism.txt")
+        ):
+            on_disk.add("evidence/plan/" + p.name)
+    for p in (ROOT / "evidence/plan/m6-corpus").iterdir():
+        if p.is_file():
+            on_disk.add("evidence/plan/m6-corpus/" + p.name)
+    unpinned = sorted(on_disk - manifest_entries)
+    check("every m6-set file on disk is pinned by the m6 manifest (F-M6-8)", not unpinned)
+
+    # --- F-M6-9's re-derivation: every register locator naming an m6 file is pinned
+    def is_m6_file(rel):
+        return rel == "loom-1.1-M6-plan.md" or Path(rel).name.startswith("m6")
+
+    locator_ok = True
+    for g in goals:
+        for loc in g[1].split() + g[2].split():
+            if loc.startswith(("corpus:", "tool:", "evidence:")):
+                rel = loc.split(":", 1)[1]
+                if is_m6_file(rel) and rel not in manifest_entries:
+                    locator_ok = False
+    check("every register locator that names an m6-set file names a pinned file (F-M6-9)",
+          locator_ok)
 
     # --- the manifests verify ---------------------------------------------
     for name, rel, count in (

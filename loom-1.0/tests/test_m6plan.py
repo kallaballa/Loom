@@ -595,6 +595,142 @@ class M6HardeningArms(unittest.TestCase):
             self.assertEqual(reds, ["m6_anchors"], "the renamed law reddened %s, not exactly m6_anchors" % reds)
 
 
+class M6HardeningArms2(unittest.TestCase):
+    """The second extension audit's committed red arms: the corpus closed
+    set (F-M6-7), the manifest membership pin (F-M6-8) and the locator
+    pin (F-M6-9) are each observed red on a corruption and green on a
+    positive control."""
+
+    def _regen_manifest(self, root):
+        """Regenerate the m6 manifest from the root's own harness module —
+        the discipline's regeneration, so no stale-hash spread can mask a
+        pin's locality."""
+        import hashlib
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "m6det_%s" % abs(id(root)), root / "tools/m6plan_determinism.py"
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        manifest = "".join(
+            "%s  %s\n" % (hashlib.sha256((root / rel).read_bytes()).hexdigest(), rel)
+            for rel in mod.MANIFEST_FILES
+            if (root / rel).exists()
+        )
+        (root / "evidence/plan/m6-manifest.txt").write_text(manifest, encoding="utf-8")
+        return root
+
+    def _corpus_run(self, root):
+        return subprocess.run(
+            [sys.executable, str(root / "tools/m6model.py"), "--corpus", "--root", str(root)],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_the_committed_corpus_set_passes_the_closed_corpus_run(self):
+        """F-M6-7's positive control: the closed-set run is green on the
+        corpus it was committed."""
+        p = self._corpus_run(ROOT)
+        self.assertEqual(p.returncode, 0)
+        self.assertIn("summary: inputs=3 refused=3 accepted=0", p.stdout)
+
+    def test_a_deleted_corpus_input_refuses_the_corpus_run(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "d", "goals", lambda t: t)
+            (root / "evidence/plan/m6-corpus/obs-039-gate-crossing.tsv").unlink()
+            p = self._corpus_run(root)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("corpus-set REFUSED", p.stdout)
+
+    def test_a_smuggled_fourth_corpus_input_refuses_the_corpus_run(self):
+        """The smuggled file is a correctly-refused single-cell mutant:
+        the refusal is not the point — membership is."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "s", "goals", lambda t: t)
+            model = (root / "evidence/plan/m6-model.tsv").read_text(encoding="utf-8")
+            (root / "evidence/plan/m6-corpus/obs-999-smuggled.tsv").write_text(
+                model.replace("int\twidth\ttarget-fact", "int\twidth\tlanguage-fact", 1),
+                encoding="utf-8",
+            )
+            p = self._corpus_run(root)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("corpus-set REFUSED", p.stdout)
+
+    def test_a_multi_cell_corpus_mutant_refuses_the_corpus_run(self):
+        """The set stays the committed three; the family drifts — a
+        two-cell deviation under a committed name is a refused run."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m6-corpus/obs-037-overflow-panic.tsv"
+            text = path.read_text(encoding="utf-8")
+            text = text.replace("wrapping\toperators\tnone", "wrapping\toperators\tadd-sub-mul", 1)
+            path.write_text(text, encoding="utf-8")
+            p = self._corpus_run(root)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("MALFORMED", p.stdout)
+            self.assertIn("2 cells differ", p.stdout)
+
+    def test_a_shrunken_manifest_reddens_exactly_the_witness(self):
+        """F-M6-8's red arm: drop one file from the harness's manifest list,
+        regenerate the manifest, and exactly the witness reddens."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "w", "goals", lambda t: t)
+            det = root / "tools/m6plan_determinism.py"
+            text = det.read_text(encoding="utf-8")
+            self.assertIn('    "tests/test_m6plan.py",\n', text)
+            det.write_text(text.replace('    "tests/test_m6plan.py",\n', "", 1), encoding="utf-8")
+            self._regen_manifest(root)
+            verdicts = _foreign_lint_verdicts(root, None)
+            failed = sorted(r["rule"] for r in verdicts if r["verdict"] == "fail")
+            self.assertEqual(failed, ["m6_witness"])
+            self.assertTrue(
+                any("membership pin" in x["detail"] for r in verdicts for x in r["findings"]),
+                "the shrunken manifest did not redden the membership pin",
+            )
+
+    def test_an_unpinned_green_locator_reddens_exactly_the_ordering(self):
+        """F-M6-9's red arm: a green cell citing an m6 file the manifest does
+        not pin reddens exactly the ordering (the manifest is regenerated,
+        so no hash-check spread can mask the locality)."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "o", "goals", lambda t: t)
+            (root / "evidence/plan/m6-notes.md").write_text("scratch notes\n", encoding="utf-8")
+            reg = root / "evidence/plan/m6-microgoals.tsv"
+            text = reg.read_text(encoding="utf-8")
+            old = "goal-green:MG-011 tool:tools/m6model.py"
+            self.assertIn(old, text)
+            reg.write_text(
+                text.replace(old, old + " evidence:evidence/plan/m6-notes.md", 1),
+                encoding="utf-8",
+            )
+            self._regen_manifest(root)
+            verdicts = _foreign_lint_verdicts(root, None)
+            failed = sorted(r["rule"] for r in verdicts if r["verdict"] == "fail")
+            # the ordering's locator pin is the surgical catch; the witness's
+            # membership pin co-reddens the same smuggled file by design
+            # (F-M6-8's filesystem derivation), and no other rule may fire
+            self.assertEqual(failed, ["m6_ordering", "m6_witness"])
+            self.assertTrue(
+                any(
+                    "locator pin" in x["detail"]
+                    for r in verdicts
+                    if r["rule"] == "m6_ordering"
+                    for x in r["findings"]
+                ),
+                "the unpinned locator did not redden the locator pin",
+            )
+            self.assertTrue(
+                any(
+                    "membership pin" in x["detail"]
+                    for r in verdicts
+                    if r["rule"] == "m6_witness"
+                    for x in r["findings"]
+                ),
+                "the smuggled file did not redden the witness's membership pin",
+            )
+
+
 class M6Pipeline(unittest.TestCase):
     def test_falsifier_suite_exits_0_with_the_derived_count_all_red_and_surgical(self):
         """The expected count is derived (6 rule mutations plus the

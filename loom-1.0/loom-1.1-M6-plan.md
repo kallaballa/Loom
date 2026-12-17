@@ -87,7 +87,13 @@ mutant refused for the wrong reason, or accepted, is a refused corpus run.
 The law vocabulary itself is pinned (F-M6-5): every law the mirror's
 expectation map carries is named in this document, so a silent rename on
 either side reddens `m6_anchors` surgically, and the independent check
-re-derives the pin from its own constants. The no-gate law is pinned
+re-derives the pin from its own constants. The corpus is a closed set
+(F-M6-7): exactly the three committed names, each a single-cell
+deviation of the committed model — a deleted input, a smuggled fourth
+file (however correctly refused) and a multi-cell mutant under a
+committed name are all refused corpus runs, and the independent check
+re-derives both the closed set and the single-cell family from its own
+constants. The no-gate law is pinned
 against §8.1's own table twice over (F-M6-4): no gate row is the
 `Send`/`Sync` crossing, and the table's identifiers are exactly `g0`…`g7`
 — the closed set the no-ninth-gate law leans on, so a ninth gate under
@@ -254,9 +260,9 @@ committed mutation that reddens exactly its own rule
 |---|---|
 | `m6_anchors` | every `OBS-nnn`, `D-n` and `MG-nnn` this document cites resolves (ledger, decision log, register), every exit clause it cites is one of the two; the three discharged OBS ids and the two exit clauses are each named here; every corpus law of the mirror's expectation map is named here (the law pin, F-M6-5); the ledger's M6 rows and the milestone table's M6 cell agree exactly, and the agreement is pinned (a silent change on either side reddens) |
 | `m6_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
-| `m6_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m6` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m6goals.py` *and* their observation lines in `evidence/plan/m6-goals.txt`; every goal carries at least one red and one green |
+| `m6_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m6` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m6goals.py` *and* their observation lines in `evidence/plan/m6-goals.txt`; every goal carries at least one red and one green; every locator that names an m6-set file — a corpus input, a `tool:` or `evidence:` path — names a file the m6 manifest pins (the locator pin, F-M6-9) |
 | `m6_scope` | discharges are closed-world: every token is one of M6's three OBS ids or two exit clauses; every one of the five is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m6-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7) |
-| `m6_witness` | the live audit: **every committed-evidence read is hoisted above the first fresh run (the F-M4-3 discipline this set inherits from birth), so no reproduction comparison can be vacuous in any register state** — a fresh `m6goals.py` run reproduces `evidence/plan/m6-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m6-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m6model --dump` run reproduces the committed rendering `evidence/plan/m6-dump.txt` byte-for-byte; `m6model` verifies the model against the spec, the F-M6-1/F-M6-2 pins and the ledger's M6 artifact rows; every file pinned by `evidence/plan/m6-manifest.txt` verifies live, sha256; the committed drill record holds the ten named scenarios in their expected shape and `drills=10 pass=10 fail=0`; and the M1, M2, M3 and M4 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2, M3 and M4 falsifier, corpus and drill records reproduced) |
+| `m6_witness` | the live audit: **every committed-evidence read is hoisted above the first fresh run (the F-M4-3 discipline this set inherits from birth), so no reproduction comparison can be vacuous in any register state** — a fresh `m6goals.py` run reproduces `evidence/plan/m6-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m6-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m6model --dump` run reproduces the committed rendering `evidence/plan/m6-dump.txt` byte-for-byte; `m6model` verifies the model against the spec, the F-M6-1/F-M6-2 pins and the ledger's M6 artifact rows; every file pinned by `evidence/plan/m6-manifest.txt` verifies live, sha256, and the manifest's pinned set is exactly the determinism harness's file list, in both directions (the membership pin, F-M6-8); the committed drill record holds the ten named scenarios in their expected shape and `drills=10 pass=10 fail=0`; and the M1, M2, M3 and M4 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2, M3 and M4 falsifier, corpus and drill records reproduced) |
 | `m6_mutations` | `tools/m6plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red *and* its locality: a mutation that reddens other rules besides its own is a weak falsifier, and the committed evidence says so |
 
 The set carries the rest of the discipline unchanged: the protocol drill
@@ -369,6 +375,50 @@ is observed red now and will be refused until its predicate passes.
     would never have been checked at exit. **Repair:** a present M5
     manifest is verified live, entry by entry, whatever its length.
     **Arms:** the tampered-M5-manifest test and its positive control.
+
+  A **second** extension audit, run on the hardened set before this
+  delivery closed, probed three more surfaces and found three more
+  weaknesses, all repaired with committed red arms:
+  - **F-M6-7 (unclosed corpus, real).** The corpus run was green on any
+    set of inputs it could refuse: a *deleted* committed input left it
+    green (`inputs=2 refused=2`), a *smuggled* fourth single-cell mutant
+    left it green (`inputs=4 refused=4`), and a multi-cell deviation
+    under a committed name was refused without ever flagging that the
+    mutant family had drifted — the run refused *corruptions*, not
+    *membership*. Only the witness's byte-comparison of the committed
+    evidence caught the first two, and nothing caught the third.
+    **Repair:** the corpus is a closed set — exactly the three committed
+    names, each a single-cell deviation of the committed model; a
+    deleted input, a smuggled file and a multi-cell mutant are all
+    refused corpus runs. **Arms:** the deleted-input, smuggled-input
+    and multi-cell tests, the committed three's positive control (the
+    pipeline's corpus reproduction check), and the independent check's
+    from-scratch re-derivation of both the closed set and the
+    single-cell family.
+  - **F-M6-8 (manifest membership blind in the witness, real).** The
+    every-run witness verified every pinned hash but never the pinned
+    *set*: a file silently dropped from the determinism harness's list
+    (with the manifest regenerated) left the witness green, and only
+    the exit audit's count check — red until M6 completes — would have
+    caught it. **Repair:** the witness pins the manifest's membership
+    to the harness's file list live, in both directions: a missing pin
+    and a pin the harness does not name both redden it. **Arms:** the
+    shrunken-manifest test (drop one file from the harness list,
+    regenerate, and exactly the witness reddens) and the independent
+    check's from-filesystem re-derivation: every m6-set file on disk is
+    a manifest entry.
+  - **F-M6-9 (unpinned locators, real).** A green cell could cite an
+    m6 file the manifest does not pin: a scratch `evidence/plan/m6-*.md`
+    created on disk and cited as green evidence passed every rule, so
+    the register's integrity claims could silently step outside the
+    manifest's integrity mechanism. **Repair:** `m6_ordering` demands
+    every locator that names an m6-set file — a corpus input, a `tool:`
+    or `evidence:` path — names a file the m6 manifest pins; parent-set
+    files stay exempt, their pinning their own sets' office. **Arms:**
+    the unpinned-locator test — the ordering's locator pin reddens, the
+    witness's membership pin co-reddens the same smuggled file by design
+    (F-M6-8's filesystem derivation), and no other rule fires — and the
+    independent check's re-derivation over every register locator.
 - **CI is not a gate of this set.** No claim in this document or its evidence
   depends on a continuous-integration service; the validation surface is the
   committed tools, harnesses and independent check, all of which run
@@ -413,10 +463,11 @@ keeping the 1.1 plan's total dependency order; and the whole is held to
 red-before-green, mutation locality, byte-identical determinism, a
 hash-pinned manifest and a from-scratch independent re-check whose
 committed-evidence comparisons are proven non-vacuous by design, inheriting
-the F-M4-3 and F-M4-4 repairs with their committed red arms, and the
-extension audit's own four findings (F-M6-3, F-M6-4, F-M6-5, F-M6-6)
-repaired the same way — each with a committed red arm and a positive
-control, and each re-derived from scratch by the independent check. The
+the F-M4-3 and F-M4-4 repairs with their committed red arms; the first
+extension audit's four findings (F-M6-3, F-M6-4, F-M6-5, F-M6-6) and the
+second audit's three (F-M6-7, F-M6-8, F-M6-9) repaired the same way —
+each with a committed red arm and a positive control, and each
+re-derived from scratch by the independent check. The
 plan is delivered red, by construction: its success condition is that
 implementing M6 turns it green, goal by goal, falsifier by falsifier,
 until the exit audit runs and the ledger's three rows stand at their

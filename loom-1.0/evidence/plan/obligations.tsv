@@ -33,7 +33,7 @@ OBS-031	6.10	effect rows are not canonicalised: source order is preserved	theore
 OBS-032	6.10	a function with no effect row is pure (checked absence)	check	V3	M3	loomcore/Effects.lean
 OBS-033	6.10	an effect performed and omitted from the row is refused	refusal	V3	M3	loomcore/Effects.lean
 OBS-034	6.11	fail propagates up the row and a handler can resume	theorem	V3	M7	loomcore/Handlers.lean
-OBS-035	6.12	Option(T)/Result(T,E) interconversion: the to-Option direction is free	theorem	V3	M3	loomcore/Statics.lean
+OBS-035	6.12	Option(T)/Result(T,E) interconversion: the to-Result direction is free	theorem	V3	M3	loomcore/Statics.lean
 OBS-036	6.13	the layout modifier set and precedence are closed and disjoint	check	V3	M5	loomcore/Layout.lean
 OBS-037	6.14	Int overflow is a checked boundary raising fail(Overflow)	theorem	V3	M6	loomcore/IntLaw.lean
 OBS-038	6.14	no operator wraps; wrapping is the three named library calls	refusal	V3	M6	loomcore/IntLaw.lean

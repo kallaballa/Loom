@@ -1,0 +1,63 @@
+kind	key	value
+stage	count	2
+stage	id	G0
+stage	id	G1
+level	count	5
+level	id	A
+level	id	B
+level	id	C
+level	id	D
+level	id	E
+level	content A	types
+level	content B	types signatures
+level	content C	types signatures bodies
+level	content D	types signatures bodies
+level	content E	types signatures bodies link
+truth	cell A G0	yes
+truth	cell A G1	no
+truth	cell B G0	yes
+truth	cell B G1	no
+truth	cell C G0	yes
+truth	cell C G1	no
+truth	cell D G0	yes
+truth	cell D G1	no
+truth	cell E G0	yes
+truth	cell E G1	yes
+refclass	count	3
+refclass	id	all
+refclass	id	M_own
+refclass	id	M_deps
+epoch	count	4
+epoch	id	compilation
+epoch	id	binary
+epoch	id	process
+epoch	id	execution
+strength	count	3
+strength	id	strong
+strength	id	checked
+strength	id	trusted-host
+dichotomy	count	2
+dichotomy	id	D
+dichotomy	id	U
+tier	count	9
+tier	row T0	strong G0 -
+tier	row T1	strong G0 g0
+tier	row T2	strong G0 g0 g1
+tier	row T3	trusted-host G0 g0 g1 g2
+tier	row T4	strong G0 g0 g1 g2
+tier	row T5	checked G0 g0 g1 g2 g3
+tier	row T6	checked G0 g0 g1 g2 g3 g4 g5
+tier	row T7	trusted-host G0 g0 g1 g2 g3 g4 g5 g6
+tier	row T8	trusted-host G0 g0 g1 g2 g3 g4 g5 g6 g7
+vocab	cluster count	6
+vocab	word atom	an interned symbol whose identity is what it is compared and hashed by
+vocab	word instruction	the reflex of a unit
+vocab	word reflex	a compile-time expansion of an atom
+vocab	word tag	a reflex's discriminant
+vocab	word fact	a checked property of an atom that a unit witnesses
+vocab	word trait	a record of functions; the one mechanism of D-4; its surface keyword is class
+vocab	retired	typeclass
+vocab	nonmember emit	an effect and never a reflex
+image	sense	emitted artifact
+image	epoch	binary
+image	superseded	memory image

@@ -1,0 +1,11 @@
+loom-m2plan-falsify: one committed mutation per m2planlint rule, one falsifier per green goal
+
+rule=m2_anchors mutation="repoint the M2 plan's first OBS-003 cite to the nonexistent OBS-099" RED-OBSERVED verdict=FAIL
+rule=m2_goals mutation="point MG-005's test at the nonexistent tests/nonexistent.py" RED-OBSERVED verdict=FAIL
+rule=m2_ordering mutation="repoint MG-002's corpus red at the nonexistent obs-001-nonexistent.tsv" RED-OBSERVED verdict=FAIL
+rule=m2_scope mutation="corrupt MG-006's discharge to OBS-055, which is outside M2's nine" RED-OBSERVED verdict=FAIL
+rule=m2_witness mutation="flip MG-011's state to red while its live predicate is green" RED-OBSERVED verdict=FAIL
+rule=m2_mutations mutation="rename the committed m2_scope mutation so no mutation names it" RED-OBSERVED verdict=FAIL
+goal=MG-011 mutation="corrupt the committed model's truth cell E G1 to 'maybe'" RED-OBSERVED verdict=FAIL
+
+summary: mutations=7 red_observed=7 not_observed=0

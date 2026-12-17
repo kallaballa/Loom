@@ -4,10 +4,10 @@ Keywords == parser KEYWORDS                                PASS set()
 All 36 keywords exercised in loom fences                   PASS []
 §6.10 table has exactly the nine effects                   PASS set()
 Row effects (excl. row variables) in the nine              PASS set()
-Decision log covers D-0..D-57 (58 entries)                 PASS n=58 min=0 max=57
+Decision log covers D-0..D-65 (66 entries; D-58..D-65 ratified by the 1.1 plan) PASS n=66 min=0 max=65
 All cited anchors resolve                                  PASS []
-50 CLOSED / 8 OPEN decisions                               PASS closed=50 open=8
-Every entry has a Rejected alternative                     PASS 58
+58 CLOSED / 8 OPEN decisions                               PASS closed=58 open=8
+Every entry has a Rejected alternative                     PASS 66
 F1 fixed: registry counts 9 (header skipped by lint)       PASS 
 F2 fixed: def_body has no dangling |                       PASS 
 F3 fixed: gate-parse generator committed                   PASS 

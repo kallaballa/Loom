@@ -110,6 +110,39 @@ by the 1.0 manifest (which pins the ten source/tool files, not evidence docs).
 Extending the 1.0 set's own manifest is out of this plan's scope; the live
 witness re-derives the check each run, which is the stronger property.
 
+### 3.1 Findings of the hardening pass (second delivery)
+
+A second audit, run by the same discipline this document proposes, found two
+defects in the M1 set's own instruments. Both are repaired here and both
+repairs carry committed red arms in `tests/test_m1plan.py` (`M1NonVacuity`):
+
+- **F-M1-4 (self-healing committed-evidence reads, real).** `m1_witness`
+  read `evidence/plan/falsifiers.txt` *after* a fresh `plan_falsify` run had
+  overwritten it, and `evidence/falsifiers.txt` *after* a fresh `falsify`
+  run had overwritten it; `m1plan_determinism` and
+  `validation/m1_independent_check.py` read the committed `m1-falsifiers.txt`
+  the same way. Every "committed evidence is reproduced" comparison was
+  byte-trivially true, and a tampered committed record was silently healed
+  by the audit meant to catch it. **Repair:** every committed record is read
+  before any fresh run that can overwrite it; the four `M1NonVacuity` arms
+  tamper each record and observe the red — the plan falsifier record, the
+  1.0 falsifier record (whose tampering must redden the per-OBS audit, not
+  merely the suite summary), the m1 falsifier record, and the drift case
+  below.
+- **F-M1-5 (tautological manifest check, real).** `m1plan_determinism`
+  regenerated the m1 manifest from the very files it then verified against
+  it — always true — and wrote the regenerated manifest over the committed
+  one, so a tampered or drifted pinned file would have been silently
+  re-pinned. **Repair:** the harness now verifies the *committed* manifest
+  against the files first, then requires the regeneration to be
+  byte-identical to the committed one; a drifted pinned file reddens the
+  harness, and the recorded green run can only be produced after the
+  manifest is deliberately re-pinned.
+- Recorded, repair declined: `validation/plan_independent_check.py` carries
+  the same read-after-run shape for its `falsifiers.txt` comparison — the
+  plan set's own office, held to the same finding-register discipline
+  rather than edited from here.
+
 ## 4. The M1-plan's own gates
 
 `tools/m1planlint.py` reads this document, the register, the plan, the ledger
@@ -128,7 +161,9 @@ exactly its own rule (`tools/m1plan_mutations.py`, observed by
 
 The set carries the rest of the discipline unchanged: the determinism harness
 `tools/m1plan_determinism.py` (three runs, two working directories, committed
-evidence byte-for-byte, manifest regenerated and verified, into
+evidence read before the fresh runs that overwrite it and compared
+byte-for-byte, the committed manifest verified against the files and the
+regeneration required byte-identical, into
 `evidence/plan/m1-gate-determinism.txt`); the green run committed in
 `evidence/plan/m1-gate-all.txt`; ten files hash-pinned in
 `evidence/plan/m1-manifest.txt`; and `validation/m1_independent_check.py`

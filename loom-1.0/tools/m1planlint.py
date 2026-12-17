@@ -418,6 +418,9 @@ def rule_m1_witness(ctx):
     f = []
     audited = 0
 
+    committed_plan_falsifiers = ctx._read("evidence/plan/falsifiers.txt")
+    falsifiers10 = _falsifier_lines(ctx, "evidence/falsifiers.txt")
+
     rc, out = _fresh(ctx, ["tools/planlint.py"])
     if rc != 0:
         f.append(Finding("tools/planlint.py", "a fresh planlint run is not green (exit %d)" % rc))
@@ -430,8 +433,7 @@ def rule_m1_witness(ctx):
     rc, out = _fresh(ctx, ["tools/plan_falsify.py"])
     if rc != 0 or "mutations=6 red_observed=6" not in out:
         f.append(Finding("tools/plan_falsify.py", "the plan falsifier suite is not 6/6 red (exit %d)" % rc))
-    committed = ctx._read("evidence/plan/falsifiers.txt")
-    if committed is None or committed != out:
+    if committed_plan_falsifiers is None or committed_plan_falsifiers != out:
         f.append(Finding("evidence/plan/falsifiers.txt", "the committed falsifier record is not reproduced"))
 
     det = ctx._read("evidence/plan/gate-determinism.txt")
@@ -464,7 +466,6 @@ def rule_m1_witness(ctx):
         f.append(Finding("tools/falsify.py", "the 1.0 falsifier suite is not 19/19 red (exit %d)" % rc))
 
     loom_rules = set(ctx.loomlint.RULES) if ctx.loomlint else set()
-    falsifiers10 = _falsifier_lines(ctx, "evidence/falsifiers.txt")
     for oid in ctx.m1_obs:
         audited += 1
         row = None

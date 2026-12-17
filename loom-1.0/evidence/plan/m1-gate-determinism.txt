@@ -7,8 +7,9 @@ OK   m1planlint runs 1..3 identical (cwd=project)
 OK   m1planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
 OK   committed m1-gate-all.txt reproduced by a fresh run
 OK   m1plan_falsify runs 1..2 identical
-OK   committed m1-falsifiers.txt reproduced by a fresh run
-OK   m1 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m1-manifest.txt, 10 files
+OK   committed m1-falsifiers.txt reproduced by a fresh run (read before the run)
+OK   the committed m1 manifest verifies against the files (sha256) — evidence/plan/m1-manifest.txt, 10 files
+OK   the regenerated m1 manifest is byte-identical to the committed one (no drift)
 
 manifest: 10 files hash-pinned in evidence/plan/m1-manifest.txt
-summary: checks=6 pass=6 fail=0
+summary: checks=7 pass=7 fail=0

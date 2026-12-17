@@ -46,6 +46,7 @@ def run(args, cwd):
 
 def main():
     checks = []
+    manifest_path = EVIDENCE / "m1-manifest.txt"
 
     def check(name, ok, detail=""):
         checks.append((name, ok, detail))
@@ -65,29 +66,35 @@ def main():
     check("committed m1-gate-all.txt reproduced by a fresh run",
           committed == in_project)
 
+    committed_f = (EVIDENCE / "m1-falsifiers.txt").read_text(encoding="utf-8")
     falsify_args = [str(TOOLS / "m1plan_falsify.py")]
     falsify_out = run(falsify_args, PROJECT)
     check("m1plan_falsify runs 1..2 identical", run(falsify_args, PROJECT) == falsify_out)
-    committed_f = (EVIDENCE / "m1-falsifiers.txt").read_text(encoding="utf-8")
-    check("committed m1-falsifiers.txt reproduced by a fresh run",
+    check("committed m1-falsifiers.txt reproduced by a fresh run (read before the run)",
           committed_f == falsify_out)
+
+    committed_manifest = manifest_path.read_text(encoding="utf-8")
+    committed_ok = True
+    for line in committed_manifest.splitlines():
+        if "  " not in line:
+            committed_ok = False
+            continue
+        digest, rel = line.split("  ", 1)
+        q = PROJECT / rel
+        if not q.exists() or hashlib.sha256(q.read_bytes()).hexdigest() != digest:
+            committed_ok = False
+    check("the committed m1 manifest verifies against the files (sha256)",
+          committed_ok,
+          "evidence/plan/m1-manifest.txt, %d files" % len(MANIFEST_FILES))
 
     manifest = "".join(
         "%s  %s\n"
         % (hashlib.sha256((PROJECT / rel).read_bytes()).hexdigest(), rel)
         for rel in MANIFEST_FILES
     )
-    manifest_path = EVIDENCE / "m1-manifest.txt"
+    check("the regenerated m1 manifest is byte-identical to the committed one (no drift)",
+          manifest == committed_manifest)
     manifest_path.write_text(manifest, encoding="utf-8")
-    stale = [
-        rel
-        for rel in MANIFEST_FILES
-        if hashlib.sha256((PROJECT / rel).read_bytes()).hexdigest()
-        != next(l.split("  ", 1)[0] for l in manifest.splitlines() if l.endswith(" " + rel))
-    ]
-    check("m1 manifest regenerated and every pinned file verifies (sha256)",
-          not stale,
-          "evidence/plan/m1-manifest.txt, %d files" % len(MANIFEST_FILES))
 
     lines = ["loom-m1plan-determinism: the M1 plan gate set, deterministically reproduced", ""]
     lines.append("m1planlint sha256: %s" % sha(in_project))

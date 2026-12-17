@@ -254,13 +254,20 @@ until its predicate passes.
     committed falsifiers) would have been refused. **Repair:** the expected
     count is derived — six rule mutations plus the register's green rows —
     and the drill's `d01-correct-flip` witnesses a two-green tree accepted.
-  - Recorded, repair declined: the M1 plan's determinism harness
-    (`tools/m1plan_determinism.py`) has the same read-after-run shape for its
-    committed-evidence comparisons. Its behavioral determinism checks ("runs
-    1..2 identical") are sound, so nothing false is claimed; repairing the
-    closed M1 set is out of this plan's scope, exactly as the M1 plan declined
-    to extend the 1.0 manifest. The defect this entry names is in the M1
-    set's own office.
+  - **F-M2-3 (tautological manifest check, real).** The M2 determinism
+    harness had the same shape the M1 audit found there: it regenerated the
+    m2 manifest from the files and verified the files against the manifest it
+    had just written — always true — overwriting the committed manifest and
+    silently re-pinning tampered files. **Repair:** the committed manifest is
+    verified against the files first and the regeneration must be
+    byte-identical to the committed one; a drifted pinned file reddens the
+    harness, witnessed by the `M2RedArms` drift arm.
+  - The M1 set's corresponding findings (F-M1-4, F-M1-5 — the read-after-run
+    committed-evidence comparisons and the tautological manifest check in
+    `m1plan_determinism.py`) were recorded here as "repair declined" when
+    this document was first delivered; the owner then commissioned the M1
+    hardening pass explicitly, and they are repaired there, with committed
+    red arms (`M1NonVacuity`), in the M1 plan's own findings register.
 - **CI is not a gate of this set.** No claim in this document or its evidence
   depends on a continuous-integration service; the validation surface is the
   committed tools, harnesses and independent check, all of which run

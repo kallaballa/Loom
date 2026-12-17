@@ -1,0 +1,10 @@
+loom-m1plan-falsify: one committed mutation per m1planlint rule
+
+rule=m1_anchors mutation="repoint the M1 plan's OBS-024 cite to the nonexistent OBS-099" RED-OBSERVED verdict=FAIL
+rule=m1_goals mutation="point MG-007's artifact at the nonexistent tools/nonexistent.py" RED-OBSERVED verdict=FAIL
+rule=m1_ordering mutation="repoint MG-002's red at the nonexistent planlint rule plan_nonexistent" RED-OBSERVED verdict=FAIL
+rule=m1_scope mutation="corrupt MG-010's discharge to the unknown clause exit:manfiest" RED-OBSERVED verdict=FAIL
+rule=m1_witness mutation="reintroduce the historical dangling OBS-024 artifact 'rule dialect' (F-M1-1)" RED-OBSERVED verdict=FAIL
+rule=m1_mutations mutation="rename the committed m1_scope mutation so no mutation names it" RED-OBSERVED verdict=FAIL
+
+summary: mutations=6 red_observed=6 not_observed=0

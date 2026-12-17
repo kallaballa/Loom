@@ -1,0 +1,11 @@
+loomlint-m1plan: the Loom 1.1 M1 plan gate set
+root: /workspace/github__kallaballa__Loom/loom-1.0
+
+[PASS] m1_anchors     8 obligations, 13 micro-goals, 5 exit clauses; all anchors resolve
+[PASS] m1_goals       13 micro-goal rows well-formed, ids contiguous
+[PASS] m1_mutations   6 committed mutations, one per rule
+[PASS] m1_ordering    every red and green locator resolves; reds are committed evidence
+[PASS] m1_scope       13 commitments discharged, 11 manifest files reached
+[PASS] m1_witness     8 discharged rows audited; planlint 6/6, manifest 11, loomlint 16 rules, falsifiers reproduced
+
+summary: rules=6 pass=6 fail=0

@@ -35,14 +35,13 @@ MUTATIONS = [
     ),
     (
         "plan_coverage",
-        "delete OBS-020, leaving spec section 3 uncovered",
-        LEDGER,
-        lambda t: "\n".join(
-            line
-            for line in t.splitlines()
-            if not line.startswith("OBS-020\t3\t")
-        )
-        + "\n",
+        "unregister the DECLINED row OBS-008 from the honesty register",
+        PLAN,
+        lambda t: t.replace(
+            "- **OBS-008, Theorem 2.1's evergreen character.**",
+            "- **OBS-007, Theorem 2.1's evergreen character.**",
+            1,
+        ),
     ),
     (
         "plan_anchors",
@@ -64,6 +63,22 @@ MUTATIONS = [
             if not line.startswith("| `M9` |")
         )
         + "\n",
+    ),
+    (
+        "plan_pointers",
+        "repoint OBS-002 from 1.3 to the nonexistent heading 1.99",
+        LEDGER,
+        lambda t: t.replace("OBS-002\t1.3\t", "OBS-002\t1.99\t", 1),
+    ),
+    (
+        "plan_levels",
+        "move OBS-010's V3 artifact to tools/totality.py",
+        LEDGER,
+        lambda t: t.replace(
+            "OBS-010\t2.4\tevery call chain the D-51 discipline admits terminates\ttheorem\tV3\tM4\tloomcore/Totality.lean",
+            "OBS-010\t2.4\tevery call chain the D-51 discipline admits terminates\ttheorem\tV3\tM4\ttools/totality.py",
+            1,
+        ),
     ),
 ]
 

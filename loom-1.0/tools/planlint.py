@@ -13,10 +13,13 @@ Rules (alphabetical):
   plan_coverage     every spec section 1-8 has a ledger row; every DECLINED
                    row is named in the plan's honesty register; every
                    non-declined row sits in M1..M9.
+  plan_levels       each row's artifact matches its validation level.
   plan_milestones   the milestone table is M1..M9, complete, and every
                    discharge it names exists in the ledger.
-  plan_obligations  the ledger is well-formed: unique ids, valid spec
-                   pointers, kinds, levels, milestones and artifacts.
+  plan_obligations  the ledger is well-formed: unique, contiguous ids
+                   OBS-001.., valid kinds, levels, milestones, artifacts.
+  plan_pointers     every numeric spec pointer names a real heading of the
+                   spec; both endpoints of a range do, in one section.
 """
 from __future__ import annotations
 
@@ -121,8 +124,20 @@ def rule_plan_obligations(ctx):
             f.append(Finding(loc, "milestone '%s' is not M1..M9" % milestone))
         if not artifact.strip():
             f.append(Finding(loc, "artifact is empty"))
+    nums = sorted(
+        int(cols[0][4:]) for _lineno, cols in ctx.rows
+        if len(cols) == 7 and ID_RE.match(cols[0])
+    )
+    if nums and nums != list(range(1, len(nums) + 1)):
+        f.append(
+            Finding(
+                LEDGER,
+                "ids are not contiguous OBS-001..OBS-%03d (found %d rows, max OBS-%03d)"
+                % (len(nums), len(nums), nums[-1]),
+            )
+        )
     verdict = "fail" if f else "pass"
-    return verdict, "%d obligation rows well-formed" % len(ctx.rows), f
+    return verdict, "%d obligation rows well-formed, ids contiguous" % len(ctx.rows), f
 
 
 def rule_plan_coverage(ctx):
@@ -152,6 +167,57 @@ def rule_plan_coverage(ctx):
         % (",".join(sorted(covered)), sum(1 for r in ctx.rows if len(r[1]) == 7 and r[1][4] == "DECLINED")),
         f,
     )
+
+
+def rule_plan_levels(ctx):
+    f = []
+    for lineno, cols in ctx.rows:
+        if len(cols) != 7:
+            continue
+        loc = "%s:%d" % (LEDGER, lineno)
+        level, artifact = cols[4], cols[6]
+        if level not in LEVELS:
+            continue
+        if level == "DECLINED":
+            if artifact != "loom-1.1-plan.md honesty":
+                f.append(Finding(loc, "DECLINED row's artifact is '%s', not the honesty register" % artifact))
+        elif level == "V3":
+            if not artifact.startswith("loomcore/") or not artifact.endswith(".lean"):
+                f.append(Finding(loc, "V3 row's artifact '%s' is not a loomcore/*.lean file" % artifact))
+        elif level == "V1":
+            if not (artifact.startswith("tools/") or artifact.startswith("evidence/")):
+                f.append(Finding(loc, "V1 row's artifact '%s' is not a tools/ or evidence/ file" % artifact))
+        elif level == "V2":
+            if not (artifact.startswith("tests/") or artifact.startswith("loomcore/")):
+                f.append(Finding(loc, "V2 row's artifact '%s' is not a tests/ or loomcore/ file" % artifact))
+    verdict = "fail" if f else "pass"
+    return verdict, "every artifact matches its validation level", f
+
+
+def rule_plan_pointers(ctx):
+    f = []
+    headings = set()
+    if ctx.spec:
+        for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?)(?:\.|\s)", ctx.spec, re.M):
+            headings.add(m.group(1))
+    for lineno, cols in ctx.rows:
+        if len(cols) != 7:
+            continue
+        loc = "%s:%d" % (LEDGER, lineno)
+        spec = cols[1]
+        if not SPEC_PTR_RE.match(spec):
+            continue
+        if spec == "grammar v2":
+            continue
+        pts = [p.strip() for p in spec.split("-")]
+        for p in pts:
+            if p not in headings:
+                f.append(Finding(loc, "spec pointer '%s' names no heading of the spec" % p))
+        if len(pts) == 2 and pts[0] in headings and pts[1] in headings:
+            if pts[0].split(".")[0] != pts[1].split(".")[0]:
+                f.append(Finding(loc, "range '%s' crosses sections" % spec))
+    verdict = "fail" if f else "pass"
+    return verdict, "%d spec headings named; every pointer resolves" % len(headings), f
 
 
 def rule_plan_anchors(ctx):
@@ -225,8 +291,10 @@ def D_RE_SPLIT(text):
 RULES = {
     "plan_anchors": rule_plan_anchors,
     "plan_coverage": rule_plan_coverage,
+    "plan_levels": rule_plan_levels,
     "plan_milestones": rule_plan_milestones,
     "plan_obligations": rule_plan_obligations,
+    "plan_pointers": rule_plan_pointers,
 }
 
 
@@ -268,6 +336,11 @@ def main(argv=None):
     ap.add_argument("--rule", action="append", default=None)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    if args.rule:
+        for n in args.rule:
+            if n not in RULES:
+                print("unknown rule: %s (rules: %s)" % (n, ", ".join(sorted(RULES))))
+                return 2
     results = run_rules(args.root, set(args.rule) if args.rule else None)
     if args.json:
         print(json.dumps({"root": args.root, "rules": results}, indent=1))

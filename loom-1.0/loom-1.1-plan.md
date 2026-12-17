@@ -178,7 +178,7 @@ unchanged; `planlint` is its instrument here.
 
 | ID | Milestone | Discharges | Exit gate |
 |---|---|---|---|
-| `M1` | Obligation ledger + `planlint` + this plan, gated (this delivery) | OBS-002, 022, 023, 024, 043, 044, 047, 051 | `planlint` 4/4 green; 4 committed mutations red; determinism byte-identical |
+| `M1` | Obligation ledger + `planlint` + this plan, gated (this delivery) | OBS-002, 022, 023, 024, 043, 044, 047, 051 | `planlint` 6/6 green; 6 committed mutations red, each reddening exactly its own rule; determinism byte-identical; manifest verified; independent re-check clean |
 | `M2` | `Lattice.lean` + `Vocabulary.lean`: the trust lattice mechanized | OBS-001, 003–006, 016, 019, 050 | `lake build` clean; Theorems 1.1 and the closure theorem stated and proved; red cases for each `Decidable` |
 | `M3` | Core syntax, statics, effects: typing relation + decidability + the stage laws | OBS-012–014, 027, 029, 030, 032, 035, 041, 052 | type-checking decidability theorem; stage-0 closure theorem; refusal proofs committed |
 | `M4` | Totality: D-51 mechanized | OBS-009–011, 018, 045 | termination soundness proved; the wrapper falsifier a committed red theorem; evaluator determinism proved |
@@ -217,7 +217,7 @@ theorems require M4 and M5.
 | `D-62` | the runtime interfaces are explicit parameters; every Lean axiom is registered in `evidence/plan/axioms.tsv` | PROPOSED |
 | `D-63` | the stage-0 evaluator of `loomcore/Evaluator.lean` is the normative evaluator the spec's D-28 consequence claims | PROPOSED |
 | `D-64` | the first backend is extracted, not verified; verified-backend work is gated on the ledger | PROPOSED |
-| `D-65` | this plan's own gate set (`planlint`, 4 rules, mutations, determinism) carries the 1.0 discipline forward | PROPOSED |
+| `D-65` | this plan's own gate set (`planlint`, 6 rules, mutations, determinism harness, manifest, independent re-check) carries the 1.0 discipline forward | PROPOSED |
 
 On ratification these move into `loom-1.0-decisions.md` as CLOSED entries with
 Rationale and Rejected fields, renumbered only if the log demands it.
@@ -243,22 +243,28 @@ Rationale and Rejected fields, renumbered only if the log demands it.
 
 ## 10. The plan's own gates (this delivery, M1)
 
-`tools/planlint.py` reads this document, the decision log and the ledger; four
-rules, each with a committed mutation:
+`tools/planlint.py` reads this document, the decision log and the ledger; six
+rules, each with a committed mutation that reddens exactly its own rule:
 
 | Rule | Checks |
 |---|---|
-| `plan_obligations` | the ledger is well-formed: unique ids, valid spec pointers, valid kinds and levels, an assigned milestone and artifact |
-| `plan_coverage` | every spec section §1–§8 has at least one ledger row; every `DECLINED` row appears in §9 above; every non-declined row's milestone is M1…M9 |
 | `plan_anchors` | every `[D-n]` in this document resolves in the decision log or in §8's proposed table; the eight proposed ids are D-58…D-65, contiguous, PROPOSED |
+| `plan_coverage` | every spec section §1–§8 has at least one ledger row; every `DECLINED` row appears in §9 above; every non-declined row's milestone is M1…M9 |
+| `plan_levels` | each row's artifact matches its level: `V3` artifacts live in `loomcore/` and end `.lean`; `V1` in `tools/` or `evidence/`; `V2` in `tests/` or `loomcore/`; `DECLINED` rows point at the honesty register |
 | `plan_milestones` | the milestone table has nine rows M1…M9, each with discharges and an exit gate; every milestone named in the ledger exists in the table |
+| `plan_obligations` | the ledger is well-formed: unique, contiguous ids OBS-001…; valid spec pointers, kinds, levels, milestones and artifacts |
+| `plan_pointers` | every numeric spec pointer names a real heading of the spec, and both endpoints of a range do, in the same section |
 
 Red observations: one committed mutation per rule (`tools/plan_mutations.py`),
-all observed red, in `evidence/plan/falsifiers.txt`; three runs byte-identical
-(`evidence/plan/gate-determinism.txt`); the green run in
-`evidence/plan/gate-all.txt`. This document is therefore subject to the same
-discipline it proposes: every gate above was observed red before it is trusted
-green.
+all observed red, in `evidence/plan/falsifiers.txt`; the determinism harness
+`tools/plan_determinism.py` runs the gate set and the falsifier suite three
+times, from two working directories, and verifies the committed evidence
+byte-for-byte (`evidence/plan/gate-determinism.txt`); the green run is in
+`evidence/plan/gate-all.txt`; every committed file is hash-pinned in
+`evidence/plan/manifest.txt`, and `validation/plan_independent_check.py`
+re-derives every check from scratch, importing nothing from `tools/`. This
+document is therefore subject to the same discipline it proposes: every gate
+above was observed red before it is trusted green.
 
 ## 11. Risks, and what the plan does about them
 

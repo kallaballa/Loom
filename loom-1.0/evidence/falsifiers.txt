@@ -1,0 +1,23 @@
+loom-falsify: one committed mutation per rule (A14)
+
+rule=naming mutation="insert a TODO placeholder after the spec title" RED-OBSERVED verdict=FAIL
+rule=status mutation="strip the [NORMATIVE] marker from section 5" RED-OBSERVED verdict=FAIL
+rule=sections mutation="renumber 6.15 to 6.14, duplicating 6.14" RED-OBSERVED verdict=FAIL
+rule=sections mutation="empty the body of 6.11" RED-OBSERVED verdict=FAIL
+rule=anchors mutation="repoint one [D-13] anchor at the nonexistent D-99" RED-OBSERVED verdict=FAIL
+rule=decisions mutation="delete the Rejected line of D-13" RED-OBSERVED verdict=FAIL
+rule=lattice mutation="blank one truth-table cell of row A" RED-OBSERVED verdict=FAIL
+rule=tiers mutation="set the T3 stage cell to 'run time'" RED-OBSERVED verdict=FAIL
+rule=tiers mutation="shrink the T5 gate set below T4's (break monotonicity)" RED-OBSERVED verdict=FAIL
+rule=touchpoints mutation="empty the Gate cell of row 5" RED-OBSERVED verdict=FAIL
+rule=touchpoints mutation="blank one lattice cell of row 1" RED-OBSERVED verdict=FAIL
+rule=conversions mutation="point a shell cell at the unregistered cap 'teleport'" RED-OBSERVED verdict=FAIL
+rule=caps mutation="rename the cap 6 section to cap 9" RED-OBSERVED verdict=FAIL
+rule=effects mutation="use the unregistered effect 'teleport' in a row" RED-OBSERVED verdict=FAIL
+rule=grammar mutation="break fence 2's def signature (drop the return arrow)" RED-OBSERVED verdict=FAIL
+rule=keywords mutation="remove 'io' from the Keywords line" RED-OBSERVED verdict=FAIL
+rule=oneword mutation="reintroduce the retired word outside its retirement sentence" RED-OBSERVED verdict=FAIL
+rule=atomicity mutation="alter the pinned atomicity sentence" RED-OBSERVED verdict=FAIL
+rule=totality mutation="append a stage-0 wrap-recursion fence (the D-51 falsifier)" RED-OBSERVED verdict=FAIL
+
+summary: mutations=19 red_observed=19 not_observed=0

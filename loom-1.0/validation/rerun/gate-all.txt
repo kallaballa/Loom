@@ -1,0 +1,20 @@
+loom-lint 1.0 (validated gate set)
+root: /home/user/loom-1.0
+rule=anchors verdict=PASS detail="48 anchors resolve; 10 uncited entr(ies): D-1,D-32,D-34,D-35,D-36,D-37,D-38,D-39,D-40,D-45"
+rule=atomicity verdict=PASS detail="the pinned sentence appears verbatim"
+rule=caps verdict=PASS detail="capability list and cap sections are a bijection (8)"
+rule=decisions verdict=PASS detail="58 entries, 50 CLOSED, 8 OPEN"
+rule=effects verdict=PASS detail="closed set of 9; every row effect in it"
+rule=grammar verdict=PASS detail="92 productions; 41/41 loom fences parse; elisions accepted"
+rule=keywords verdict=PASS detail="36 keywords, sorted, unique, all exercised"
+rule=lattice verdict=PASS detail="5 levels; truth-table cells closed"
+rule=naming verdict=PASS detail="title pinned; 0 placeholder hit(s)"
+rule=oneword verdict=PASS detail="the retired name appears only in its own retirement sentence"
+rule=sections verdict=PASS detail="section numbers unique; no empty section"
+rule=status verdict=PASS detail="sections 1-8 marked against the five-marker legend"
+rule=tiers verdict=PASS detail="9 rungs, G0 everywhere, monotone gate sets"
+rule=totality verdict=PASS detail="every stage-0 definition conforms to the D-51 discipline"
+rule=touchpoints verdict=PASS detail="44 rows, closed tokens, shell cells with owner and cap"
+rule=conversions verdict=PASS detail="9 registered conversions; every shell cap and safety escape present"
+summary: rules=16 pass=16 fail=0 skip=0
+exit 0

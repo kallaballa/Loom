@@ -1,0 +1,16 @@
+loom-m6goals: live observation of the twelve micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/IntLaw.lean is absent
+MG-002 state=red RED-OBSERVED detail=theorem int_overflow_checked is not stated in IntLaw.lean
+MG-003 state=red RED-OBSERVED detail=theorem no_operator_wraps is not stated in IntLaw.lean
+MG-004 state=red RED-OBSERVED detail=loomcore/IntLaw.lean is absent
+MG-005 state=red RED-OBSERVED detail=loomcore/SendSync.lean is absent
+MG-006 state=red RED-OBSERVED detail=theorem sendsync_checked_at_b is not stated in SendSync.lean
+MG-007 state=red RED-OBSERVED detail=loomcore/Typecheck.lean is absent
+MG-008 state=red RED-OBSERVED detail=theorem fence_corpus_green is not stated in Typecheck.lean
+MG-009 state=red RED-OBSERVED detail=loomcore/RedM6.lean is absent
+MG-010 state=red RED-OBSERVED detail=loomcore/FalsifiersM6.lean is absent
+MG-011 state=green GREEN-OBSERVED detail=m6model green against the spec's 6.14, 6.15, 8.1 and 8.11, all three corpus inputs refused, deterministic
+MG-012 state=red RED-OBSERVED detail=10 of the eleven implementation goals are still red
+
+summary: goals=12 red=11 green=1 state_mismatches=0

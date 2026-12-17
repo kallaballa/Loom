@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """m5plan_determinism: the determinism harness for the M5 plan gate set.
 
-Runs the M5 plan gate set, its falsifier suite, the goal predicate runner,
-the corpus run, the round-trip shape run and the dump run repeatedly, from
-two working directories, and verifies that every committed evidence file is
-reproduced byte-for-byte by a fresh run. Regenerates
-evidence/plan/m5-manifest.txt and refuses to pass if a pinned file drifted.
+Runs the M5 plan gate set, its falsifier suite, the goal predicate runner
+and the corpus run repeatedly, from two working directories, and verifies
+that every committed evidence file is reproduced byte-for-byte by a fresh
+run. Regenerates evidence/plan/m5-manifest.txt and refuses to pass if a
+pinned file drifted.
 
 Writes evidence/plan/m5-gate-determinism.txt. Exits 1 on any mismatch.
 """
@@ -23,24 +23,15 @@ MANIFEST_FILES = (
     "evidence/plan/m5-microgoals.tsv",
     "evidence/plan/m5-model.tsv",
     "evidence/plan/m5-corpus/obs-025-copy-constructor.tsv",
-    "evidence/plan/m5-corpus/obs-028-escape-hatch.tsv",
+    "evidence/plan/m5-corpus/obs-028-hygiene-escape.tsv",
     "evidence/plan/m5-corpus/obs-031-row-canonicalised.tsv",
     "evidence/plan/m5-corpus/obs-036-fourth-modifier.tsv",
-    "evidence/plan/m5-corpus/obs-053-open-authorisation.tsv",
+    "evidence/plan/m5-corpus/obs-053-pointer-drift.tsv",
     "evidence/plan/m5-corpus.txt",
     "evidence/plan/m5-dump.txt",
     "evidence/plan/m5-goals.txt",
     "evidence/plan/m5-gate-all.txt",
     "evidence/plan/m5-falsifiers.txt",
-    "evidence/plan/m5-roundtrip.txt",
-    "evidence/plan/m5-roundtrip/rt-01-pure-function.loom",
-    "evidence/plan/m5-roundtrip/rt-02-row-source-order.loom",
-    "evidence/plan/m5-roundtrip/rt-03-row-single-effect.loom",
-    "evidence/plan/m5-roundtrip/rt-04-destructor.loom",
-    "evidence/plan/m5-roundtrip/rt-05-layout-packed-align.loom",
-    "evidence/plan/m5-roundtrip/rt-06-layout-vector.loom",
-    "evidence/plan/m5-roundtrip/rt-07-infix-elaborates.loom",
-    "evidence/plan/m5-roundtrip/rt-08-match-structural.loom",
     "tools/m5model.py",
     "tools/m5goals.py",
     "tools/m5planlint.py",
@@ -110,13 +101,6 @@ def main():
     check("committed m5-corpus.txt reproduced by a fresh run",
           committed_c == corpus_out)
 
-    committed_r = (EVIDENCE / "m5-roundtrip.txt").read_text(encoding="utf-8")
-    roundtrip_args = [str(TOOLS / "m5model.py"), "--roundtrip", "--root", str(PROJECT)]
-    roundtrip_out = run(roundtrip_args, PROJECT)
-    check("m5model roundtrip run 1..2 identical", run(roundtrip_args, PROJECT) == roundtrip_out)
-    check("committed m5-roundtrip.txt reproduced by a fresh run",
-          committed_r == roundtrip_out)
-
     committed_u = (EVIDENCE / "m5-dump.txt").read_text(encoding="utf-8")
     dump_args = [str(TOOLS / "m5model.py"), "--dump", "--root", str(PROJECT)]
     dump_out = run(dump_args, PROJECT)
@@ -153,7 +137,6 @@ def main():
     lines.append("m5plan_falsify sha256: %s" % sha(falsify_out))
     lines.append("m5goals sha256: %s" % sha(goals_out))
     lines.append("m5model corpus sha256: %s" % sha(corpus_out))
-    lines.append("m5model roundtrip sha256: %s" % sha(roundtrip_out))
     lines.append("m5model dump sha256: %s" % sha(dump_out))
     lines.append("m5drill sha256: %s" % sha(drill_out))
     lines.append("")

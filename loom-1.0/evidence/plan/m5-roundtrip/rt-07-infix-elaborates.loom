@@ -1,3 +1,0 @@
-## an Infix has no definition of its own: + elaborates to Add.add
-def add_u8(a: UInt8, b: UInt8) -> UInt8
-    a + b

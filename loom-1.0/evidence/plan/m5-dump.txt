@@ -1,8 +1,8 @@
-special-members: set destructor-only parameter-modes consume-share-borrow copy explicit-clone-call forwarding none
-hygiene: total yes escape-hatch none unhygienic-use declare-in-environment-row
-effects-row: canonicalisation refused order source-order-of-body surface-form single-bang-suffix
-layout: modifiers vector-packed-align order vector-packed-align vector-combines-with none packed-align compose packed-on-atomic refused align-direction raise-only
-authorization: table grows-8-to-12 pointers 6.2-6.3-6.4-6.7-authoring decisions D-2-D-5-D-8-D-18-D-19-D-20 status all-CLOSED
-elaboration: artifact loomcore/Elaborate.lean surface-to-core yes infix-elaborates-to name preserves-typing yes
-roundtrip: property elaborate-pretty-elaborate-id inputs 8
-consequence: effect-vocabulary nine purity-by-omission-machine-checked yes
+elaboration: artifact loomcore/Elaborate.lean surface-to-core yes deterministic yes
+special: set destructor-only copy explicit-clone-call modes consume-share-borrow forwarding none
+hygiene: total yes escape-hatch none ambient environment-row atomics sequential-consistency relaxed named-single
+row: canonicalisation none order source-order form single-bang-suffix
+layout: artifact loomcore/Layout.lean modifiers vector-packed-align order vector-packed-align compose yes vector-combines nothing
+crossdoc: concepts 12 pointers D-2,D-5,D-8,D-18,D-19,D-20 consistency yes contradiction defect
+roundtrip: property elaborate-render-elaborate-id corpus green-and-red
+typing: preserved yes checker statics-decidables

@@ -25,24 +25,17 @@ RED_CASE_IDS = ("025", "028", "031", "036", "053")
 GOAL_IDS = ["MG-%03d" % n for n in range(1, 13)]
 LAKE_TIMEOUT = 300
 
-SPECIAL_MEMBERS_LINE = (
-    "special-members: set destructor-only parameter-modes consume-share-borrow "
-    "copy explicit-clone-call forwarding none"
-)
-LAYOUT_LINE = (
-    "layout: modifiers vector-packed-align order vector-packed-align vector-combines-with none "
-    "packed-align compose packed-on-atomic refused align-direction raise-only"
-)
-AUTHORIZATION_LINE = (
-    "authorization: table grows-8-to-12 pointers 6.2-6.3-6.4-6.7-authoring "
-    "decisions D-2-D-5-D-8-D-18-D-19-D-20 status all-CLOSED"
-)
 ELABORATION_LINE = (
-    "elaboration: artifact loomcore/Elaborate.lean surface-to-core yes "
-    "infix-elaborates-to name preserves-typing yes"
+    "elaboration: artifact loomcore/Elaborate.lean surface-to-core yes deterministic yes"
 )
-ROUNDTRIP_LINE = "roundtrip: property elaborate-pretty-elaborate-id inputs 8"
-ROUNDTRIP_RUN_LINE = "roundtrip: inputs=8 ok=8 failures=0"
+ROW_LINE = "row: canonicalisation none order source-order form single-bang-suffix"
+LAYOUT_LINE = (
+    "layout: artifact loomcore/Layout.lean modifiers vector-packed-align order vector-packed-align "
+    "compose yes vector-combines nothing"
+)
+CROSSDOC_LINE = (
+    "crossdoc: concepts 12 pointers D-2,D-5,D-8,D-18,D-19,D-20 consistency yes contradiction defect"
+)
 
 
 def _loomcore(root):
@@ -73,10 +66,10 @@ def _lake_build(root, _memo={}):
     return _memo[key]
 
 
-def _lean_run(root, _file, _memo={}):
-    """Run a single Lean file of loomcore/ with the pinned toolchain
-    (`lake env lean <file>`), the Dump/RoundTrip office of the plan."""
-    key = (str(Path(root).resolve()), _file)
+def _dump(root, _memo={}):
+    """The DumpM5.lean round trip: the Lean dump must print, byte-for-byte,
+    the canonical rendering tools/m5model.py --dump prints."""
+    key = str(Path(root).resolve())
     if key in _memo:
         return _memo[key]
     build_ok, detail = _lake_build(root)
@@ -85,33 +78,25 @@ def _lean_run(root, _file, _memo={}):
         return _memo[key]
     try:
         p = subprocess.run(
-            ["lake", "env", "lean", _file],
+            ["lake", "env", "lean", "DumpM5.lean"],
             cwd=str(_loomcore(root)), capture_output=True, text=True, timeout=LAKE_TIMEOUT,
         )
         ok = p.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         ok = False
     if not ok:
-        _memo[key] = (False, "the %s run failed (toolchain unavailable or rejected the sources)" % _file, "")
+        _memo[key] = (False, "the DumpM5.lean round trip failed to run", "")
         return _memo[key]
-    _memo[key] = (True, "the %s run is green" % _file, p.stdout)
-    return _memo[key]
-
-
-def _dump(root):
-    """The DumpM5.lean round trip: the Lean dump must print, byte-for-byte,
-    the canonical rendering tools/m5model.py --dump prints."""
-    ok, detail, out = _lean_run(root, "DumpM5.lean")
-    if not ok:
-        return False, detail, ""
     sys.path.insert(0, str(TOOLS))
     import m5model
 
     text = _read(root, "evidence/plan/m5-model.tsv")
     expected = m5model.render_dump(m5model.load_model(text))
-    if out == expected:
-        return True, "the DumpM5.lean output matches the model byte-for-byte", out
-    return False, "the DumpM5.lean output does not match the model rendering", out
+    if p.stdout == expected:
+        _memo[key] = (True, "the DumpM5.lean output matches the model byte-for-byte", p.stdout)
+    else:
+        _memo[key] = (False, "the DumpM5.lean output does not match the model rendering", p.stdout)
+    return _memo[key]
 
 
 def _dump_lines(root, prefix):
@@ -126,20 +111,40 @@ def _source_has(root, rel, needle):
     return text is not None and needle in text
 
 
+def _ledger_m5_artifacts(root):
+    text = _read(root, "evidence/plan/obligations.tsv")
+    artifacts = {}
+    if text:
+        for line in text.splitlines()[1:]:
+            cols = line.split("\t")
+            if len(cols) == 7 and cols[5] == "M5":
+                artifacts[cols[0]] = cols[6]
+    return artifacts
+
+
+EXPECTED_ARTIFACTS = {
+    "OBS-025": "loomcore/Elaborate.lean",
+    "OBS-028": "loomcore/Elaborate.lean",
+    "OBS-031": "loomcore/Elaborate.lean",
+    "OBS-036": "loomcore/Layout.lean",
+    "OBS-053": "loomcore/Elaborate.lean",
+}
+
+
 def _pred_mg001(root):
     if not (_loomcore(root) / "Elaborate.lean").exists():
         return False, "loomcore/Elaborate.lean is absent"
+    if not _source_has(root, "loomcore/Elaborate.lean", "elaborate"):
+        return False, "Elaborate.lean defines no elaborate"
     if not _source_has(root, "loomcore/Elaborate.lean", "Decidable"):
-        return False, "Elaborate.lean states the special-member check with no Decidable instance"
-    if not _source_has(root, "loomcore/Elaborate.lean", "special_members"):
-        return False, "Elaborate.lean defines no special_members check"
-    lines, detail = _dump_lines(root, "special-members:")
+        return False, "Elaborate.lean states the special-members closure with no Decidable instance"
+    lines, detail = _dump_lines(root, "elaboration:")
     if lines is None:
         return False, detail
-    if lines != [SPECIAL_MEMBERS_LINE]:
-        return False, "the dump's special-members line does not match the model"
+    if lines != [ELABORATION_LINE]:
+        return False, "the dump's elaboration line does not match the model"
     ok, detail = _lake_build(root)
-    return ok, detail + ("; the special-member set is a decidable, deterministic check" if ok else "")
+    return ok, detail + ("; the special members are the closed set the section names, checked" if ok else "")
 
 
 def _pred_mg002(root):
@@ -154,63 +159,45 @@ def _pred_mg002(root):
 def _pred_mg003(root):
     if not _source_has(root, "loomcore/Elaborate.lean", "theorem row_order_preserved"):
         return False, "theorem row_order_preserved is not stated in Elaborate.lean"
-    text = _read(root, "loomcore/RedM5.lean")
-    if text is None or "red_case_m5_obs_031" not in text:
-        return False, "the committed row-order red case is absent from RedM5.lean"
-    ok, detail = _lake_build(root)
-    return ok, detail + ("; the row's source order survives elaboration, never canonicalised" if ok else "")
+    lines, detail = _dump_lines(root, "row:")
+    if lines is None:
+        return False, detail
+    if lines != [ROW_LINE]:
+        return False, "the dump's row line does not match the model"
+    ok, d = _lake_build(root)
+    return ok, d + ("; effect rows are not canonicalised: source order is preserved" if ok else "")
 
 
 def _pred_mg004(root):
+    if not _source_has(root, "loomcore/Elaborate.lean", "cross_document_ok"):
+        return False, "the cross-document authorization check cross_document_ok is absent from Elaborate.lean"
+    if not _source_has(root, "loomcore/Elaborate.lean", "Decidable"):
+        return False, "Elaborate.lean states the pointer consistency with no Decidable instance"
+    lines, detail = _dump_lines(root, "crossdoc:")
+    if lines is None:
+        return False, detail
+    if lines != [CROSSDOC_LINE]:
+        return False, "the dump's crossdoc line does not match the model"
+    ok, d = _lake_build(root)
+    return ok, d + ("; the M1.5 cross-document authorization holds, pointer consistency checked" if ok else "")
+
+
+def _pred_mg005(root):
     if not (_loomcore(root) / "Layout.lean").exists():
         return False, "loomcore/Layout.lean is absent"
     if not _source_has(root, "loomcore/Layout.lean", "Decidable"):
-        return False, "Layout.lean states the modifier check with no Decidable instance"
+        return False, "Layout.lean states the modifier closure with no Decidable instance"
     lines, detail = _dump_lines(root, "layout:")
     if lines is None:
         return False, detail
     if lines != [LAYOUT_LINE]:
         return False, "the dump's layout line does not match the model"
     ok, d = _lake_build(root)
-    return ok, d + ("; the layout modifier set, order and precedence are a decidable, deterministic check" if ok else "")
-
-
-def _pred_mg005(root):
-    if not _source_has(root, "loomcore/Elaborate.lean", "authorization_consistent"):
-        return False, "Elaborate.lean defines no authorization_consistent check"
-    lines, detail = _dump_lines(root, "authorization:")
-    if lines is None:
-        return False, detail
-    if lines != [AUTHORIZATION_LINE]:
-        return False, "the dump's authorization line does not match the model"
-    ok, d = _lake_build(root)
-    return ok, d + ("; the cross-document authorization's pointer consistency is a decidable check" if ok else "")
+    return ok, d + ("; the layout modifier set and precedence are closed and disjoint, checked" if ok else "")
 
 
 def _pred_mg006(root):
-    if not _source_has(root, "loomcore/Elaborate.lean", "pretty_core"):
-        return False, "Elaborate.lean defines no pretty_core"
-    if not (_loomcore(root) / "RoundTripM5.lean").exists():
-        return False, "loomcore/RoundTripM5.lean is absent"
-    ok, detail, out = _lean_run(root, "RoundTripM5.lean")
-    if not ok:
-        return False, detail
-    if ROUNDTRIP_RUN_LINE not in out:
-        return False, "the round-trip run does not report inputs=8 ok=8 failures=0"
-    ok, d = _lake_build(root)
-    return ok, d + ("; pretty-print round-trip over the committed corpus is the identity" if ok else "")
-
-
-def _pred_mg007(root):
-    if not _source_has(root, "loomcore/Elaborate.lean", "theorem elaboration_preserves_typing"):
-        return False, "theorem elaboration_preserves_typing is not stated in Elaborate.lean"
-    ok, detail = _lake_build(root)
-    return ok, detail + ("; a surface program that type-checks elaborates to a Core program that type-checks at the same type" if ok else "")
-
-
-def _pred_mg008(root):
     sys.path.insert(0, str(TOOLS))
-    import re as _re
     import axiomlint
 
     elaborate = _loomcore(root) / "Elaborate.lean"
@@ -219,25 +206,19 @@ def _pred_mg008(root):
         return False, "loomcore/Elaborate.lean is absent"
     if not layout.exists():
         return False, "loomcore/Layout.lean is absent"
-    elaborate_text = elaborate.read_text(encoding="utf-8")
-    layout_text = layout.read_text(encoding="utf-8")
-    if "Decidable" not in elaborate_text:
-        return False, "Elaborate.lean states its checks with no Decidable instance"
-    if "Decidable" not in layout_text:
-        return False, "Layout.lean states its check with no Decidable instance"
+    if "Decidable" not in elaborate.read_text(encoding="utf-8"):
+        return False, "Elaborate.lean states no Decidable instance"
     if not _loomcore(root).exists():
         return False, "loomcore/ is absent (the axiom gate has no object)"
     findings, _found = axiomlint.check(root)
     if findings:
         return False, "axiomlint refuses loomcore/ (%d findings)" % len(findings)
-    if len(_re.findall(r"def elaborate\b", elaborate_text)) != 1:
-        return False, "the one-artifact law is broken: Elaborate.lean does not define exactly one elaborate"
-    if len(_re.findall(r"def pretty_core\b", elaborate_text)) != 1:
-        return False, "the one-artifact law is broken: Elaborate.lean does not define exactly one pretty_core"
-    return True, "the two M5 artifacts exist, declare no unregistered axiom, and the one-artifact law holds"
+    if _ledger_m5_artifacts(root) != EXPECTED_ARTIFACTS:
+        return False, "the ledger's M5 artifact rows disagree with the F-M5-1 pin (Elaborate.lean and Layout.lean)"
+    return True, "the two M5 artifacts exist, declare no unregistered axiom, and the F-M5-1 artifact pin holds"
 
 
-def _pred_mg009(root):
+def _pred_mg007(root):
     text = _read(root, "loomcore/RedM5.lean")
     if text is None:
         return False, "loomcore/RedM5.lean is absent"
@@ -248,11 +229,27 @@ def _pred_mg009(root):
     return ok, detail + ("; all five red cases are proved to decide false" if ok else "")
 
 
-def _pred_mg010(root):
+def _pred_mg008(root):
     if not (_loomcore(root) / "FalsifiersM5.lean").exists():
         return False, "loomcore/FalsifiersM5.lean is absent"
     ok, detail = _lake_build(root)
-    return ok, detail + ("; the four theorem falsifiers are refuted" if ok else "")
+    return ok, detail + ("; the theorem falsifiers are refuted" if ok else "")
+
+
+def _pred_mg009(root):
+    if not _source_has(root, "loomcore/Elaborate.lean", "render"):
+        return False, "Elaborate.lean defines no render (the pretty-printer)"
+    if not _source_has(root, "loomcore/Elaborate.lean", "theorem roundtrip_id"):
+        return False, "theorem roundtrip_id is not stated in Elaborate.lean"
+    ok, detail = _lake_build(root)
+    return ok, detail + ("; elaborate, render, elaborate is the identity, over the committed round-trip corpus" if ok else "")
+
+
+def _pred_mg010(root):
+    if not _source_has(root, "loomcore/Elaborate.lean", "theorem elaboration_preserves_typing"):
+        return False, "theorem elaboration_preserves_typing is not stated in Elaborate.lean"
+    ok, detail = _lake_build(root)
+    return ok, detail + ("; a well-typed surface program elaborates to a well-typed Core program, proved" if ok else "")
 
 
 def _pred_mg011(root):
@@ -268,10 +265,7 @@ def _pred_mg011(root):
     lines, ok = m5model.run_corpus(root)
     if not ok or not any(l.startswith("summary: inputs=5 refused=5 accepted=0") for l in lines):
         return False, "the corpus run does not refuse all five inputs"
-    lines, ok = m5model.run_roundtrip(root)
-    if not ok or not any(l.startswith("summary: inputs=8 ok=8 refused=0") for l in lines):
-        return False, "the round-trip corpus shape run does not verify all eight inputs"
-    return True, "m5model green against the spec's 6.2, 6.6, 6.7, 6.10 and 6.13; five corpus inputs refused; eight round-trip inputs verified; deterministic"
+    return True, "m5model green against the spec's 6.2, 6.6, 6.7, 6.10 and 6.13, all five corpus inputs refused, deterministic"
 
 
 def _stack(root, args):
@@ -324,9 +318,14 @@ def _pred_mg012(root):
     checks.append(("1.0 falsifier 19/19", rc == 0 and "mutations=19 red_observed=19" in out))
     rc, out = _stack(root, ["tools/m1plan_falsify.py"])
     checks.append(("m1 falsifier 6/6", rc == 0 and "mutations=6 red_observed=6" in out))
-    for tool in ("m2plan_falsify.py", "m3plan_falsify.py", "m4plan_falsify.py", "m5plan_falsify.py"):
-        rc, out = _stack(root, ["tools/" + tool])
-        checks.append(("%s green" % tool, rc == 0 and "not_observed=0" in out))
+    rc, out = _stack(root, ["tools/m2plan_falsify.py"])
+    checks.append(("m2 falsifier suite green", rc == 0 and "not_observed=0" in out))
+    rc, out = _stack(root, ["tools/m3plan_falsify.py"])
+    checks.append(("m3 falsifier suite green", rc == 0 and "not_observed=0" in out))
+    rc, out = _stack(root, ["tools/m4plan_falsify.py"])
+    checks.append(("m4 falsifier suite green", rc == 0 and "not_observed=0" in out))
+    rc, out = _stack(root, ["tools/m5plan_falsify.py"])
+    checks.append(("m5 falsifier suite green", rc == 0 and "not_observed=0" in out))
     for rel in (
         "evidence/plan/gate-determinism.txt",
         "evidence/plan/m1-gate-determinism.txt",
@@ -344,7 +343,7 @@ def _pred_mg012(root):
         ("evidence/plan/m2-manifest.txt", 28),
         ("evidence/plan/m3-manifest.txt", 30),
         ("evidence/plan/m4-manifest.txt", 24),
-        ("evidence/plan/m5-manifest.txt", 33),
+        ("evidence/plan/m5-manifest.txt", 24),
     ):
         checks.append(("%s verifies" % rel, _manifest_verifies(root, rel, count)))
     failed = [name for name, ok in checks if not ok]

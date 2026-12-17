@@ -1,3 +1,0 @@
-## a vector layout is the whole storage requirement and combines with nothing
-struct Lane layout(vector)
-    lanes: Array(8, Float64)

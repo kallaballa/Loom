@@ -1,0 +1,7 @@
+loom-m6-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-037-overflow-panic.tsv REFUSED verdict=FAIL law=int-overflow-checked
+corpus=obs-038-wrapping-operator.tsv REFUSED verdict=FAIL law=no-operator-wraps
+corpus=obs-039-gate-crossing.tsv REFUSED verdict=FAIL law=sendsync-class-not-gate
+
+summary: inputs=3 refused=3 accepted=0

@@ -1,0 +1,26 @@
+loom-m6plan-determinism: the M6 plan gate set, deterministically reproduced
+
+m6planlint sha256: e5aaa6440f8f9aff621ab6917535480badaedee800de7904b310a0e90d178727
+m6plan_falsify sha256: 4e2e5e9a5e756c4fc1d980b1af3ccf2bf61993a324b4646c4fd91f3fdc00b315
+m6goals sha256: 50016f4aaa16576008823f4b612010fae5623f5e82b49ca4daf2ff4af36ecb00
+m6model corpus sha256: 572266af6349aff8e46fcb63a8ed73c873c1c822e43c560004f81f8f62f92fe3
+m6model dump sha256: f2955eb58849101b506cd2133341dc05b8ea5090054e3ad4de2954cd70a575da
+m6drill sha256: 3e468bc010164d2976fe60d0142a68221c0ad283ebcd28850fd9c5c5dc7f97dc
+
+OK   m6planlint runs 1..3 identical (cwd=project)
+OK   m6planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m6-gate-all.txt reproduced by a fresh run
+OK   m6plan_falsify runs 1..2 identical
+OK   committed m6-falsifiers.txt reproduced by a fresh run
+OK   m6goals runs 1..2 identical
+OK   committed m6-goals.txt reproduced by a fresh run
+OK   m6model corpus run 1..2 identical
+OK   committed m6-corpus.txt reproduced by a fresh run
+OK   m6model dump run 1..2 identical
+OK   committed m6-dump.txt reproduced by a fresh run
+OK   m6drill runs 1..2 identical
+OK   committed m6-drill.txt reproduced by a fresh run
+OK   m6 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m6-manifest.txt, 22 files
+
+manifest: 22 files hash-pinned in evidence/plan/m6-manifest.txt
+summary: checks=14 pass=14 fail=0

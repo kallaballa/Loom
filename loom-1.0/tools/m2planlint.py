@@ -80,12 +80,14 @@ STATE_RE = re.compile(r"^(?:red|green)$")
 
 VALIDATOR_SET = {
     "tools/m2planlint.py",
+    "tools/m2drill.py",
     "tools/m2plan_mutations.py",
     "tools/m2plan_falsify.py",
     "tools/m2plan_determinism.py",
     "validation/m2_independent_check.py",
     "evidence/plan/m2-gate-all.txt",
     "evidence/plan/m2-falsifiers.txt",
+    "evidence/plan/m2-drill.txt",
 }
 
 
@@ -533,8 +535,8 @@ def _hash_ok(ctx, rel, count):
 def rule_m2_witness(ctx):
     f = []
 
-    rc, out = _fresh(ctx, ["tools/m2goals.py", str(ctx.root)])
     committed = ctx._read("evidence/plan/m2-goals.txt")
+    rc, out = _fresh(ctx, ["tools/m2goals.py", str(ctx.root)])
     if committed is None:
         f.append(Finding("evidence/plan/m2-goals.txt", "the committed goal evidence is missing"))
     elif _rootless(committed) != _rootless(out):
@@ -547,8 +549,8 @@ def rule_m2_witness(ctx):
     if "state_mismatches=0" not in out:
         f.append(Finding("tools/m2goals.py", "the live observation disagrees with the register's state column"))
 
-    rc, out = _fresh(ctx, ["tools/m2model.py", "--corpus", "--root", str(ctx.root)])
     committed = ctx._read("evidence/plan/m2-corpus.txt")
+    rc, out = _fresh(ctx, ["tools/m2model.py", "--corpus", "--root", str(ctx.root)])
     if rc != 0 or "refused=9 accepted=0" not in out:
         f.append(Finding("tools/m2model.py", "the corpus run does not refuse all nine inputs (exit %d)" % rc))
     elif committed is not None and committed != out:
@@ -587,11 +589,26 @@ def rule_m2_witness(ctx):
             if not ctx.exists(cols[5]):
                 f.append(Finding(loc, "%s is green but its artifact %s does not exist" % (gid, cols[5])))
 
+    green_rows = [cols for cols in (_c for _l, _c in ctx.rows) if len(cols) == 8 and cols[6] == "green"]
+    expected_red = 6 + len(green_rows)
+    expected_line = "summary: mutations=%d red_observed=%d not_observed=0" % (expected_red, expected_red)
     committed = ctx._read("evidence/plan/m2-falsifiers.txt")
     if committed is None:
         f.append(Finding("evidence/plan/m2-falsifiers.txt", "the committed falsifier evidence is missing"))
-    elif "summary: mutations=7 red_observed=7 not_observed=0" not in committed:
-        f.append(Finding("evidence/plan/m2-falsifiers.txt", "the committed falsifier evidence is not 7/7 red"))
+    elif expected_line not in committed:
+        f.append(
+            Finding(
+                "evidence/plan/m2-falsifiers.txt",
+                "the committed falsifier evidence is not %d/%d red (6 rule mutations + %d green goals)"
+                % (expected_red, expected_red, len(green_rows)),
+            )
+        )
+
+    committed = ctx._read("evidence/plan/m2-drill.txt")
+    if committed is None:
+        f.append(Finding("evidence/plan/m2-drill.txt", "the committed drill record is missing"))
+    elif "summary: drills=9 pass=9 fail=0" not in committed:
+        f.append(Finding("evidence/plan/m2-drill.txt", "the committed drill record is not 9/9"))
 
     for rel, count in (
         ("evidence/plan/m1-manifest.txt", 10),

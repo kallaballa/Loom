@@ -203,6 +203,50 @@ class M2RedArms(unittest.TestCase):
         for name in CORPUS_TSV:
             self.assertTrue(self._refused(name), "corpus input %s was not refused" % name)
 
+    def test_every_refusal_names_its_pinned_law(self):
+        evidence = (ROOT / "evidence/plan/m2-corpus.txt").read_text(encoding="utf-8")
+        pinned = {}
+        for line in evidence.splitlines():
+            m = __import__("re").match(r"^corpus=(\S+) REFUSED verdict=FAIL law=(\S+)$", line)
+            if m:
+                pinned[m.group(1)] = m.group(2)
+        expected = {
+            "obs-001-sixth-level.tsv": "level-closed",
+            "obs-003-g1-yes.tsv": "stage-uniformity",
+            "obs-004-fourth-refclass.tsv": "refcount-closed",
+            "obs-005-fifth-epoch.tsv": "epoch-closed",
+            "obs-006-a-reads-body.tsv": "closure-by-construction",
+            "obs-016-trait-two-meanings.tsv": "vocab-bijection",
+            "obs-019-image-process-cell.tsv": "image-binary-epoch",
+            "obs-050-nonmonotone-tier.tsv": "tier-monotone",
+            "obs-057-unregistered-axiom.lean": "axiom-registered",
+        }
+        self.assertEqual(pinned, expected, "the corpus refusals are not law-pinned")
+
+    def test_a_tampered_goal_evidence_file_reddens_the_witness(self):
+        """The non-vacuity arm: the committed-evidence comparison must
+        compare against bytes the fresh run has not overwritten."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "goals", lambda t: t)
+            path = root / "evidence/plan/m2-goals.txt"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "detail=loomcore/", "detail=loomcore_x/", 1
+                ),
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m2planlint_mut", root / "tools/m2planlint.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            results = mod.run_rules(root, {"m2_witness"})
+            self.assertEqual(results[0]["verdict"], "fail")
+            self.assertTrue(
+                any("not reproduced" in x["detail"] for x in results[0]["findings"]),
+                "the tampered goal evidence did not redden the reproduction check",
+            )
+
     def test_the_unregistered_axiom_fixture_is_refused(self):
         rc = subprocess.call(
             [sys.executable, str(ROOT / "tools/axiomlint.py"), "--selftest"]
@@ -281,6 +325,18 @@ class M2Pipeline(unittest.TestCase):
         )
         self.assertEqual(out.returncode, 0)
         self.assertIn("m2 independent check: PASS", out.stdout)
+
+    def test_the_protocol_drill_is_green_and_reproduced(self):
+        out = subprocess.run(
+            [sys.executable, str(ROOT / "tools/m2drill.py")],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("drill=d01-correct-flip result=PASS red_rules=0", out.stdout)
+        self.assertIn("summary: drills=9 pass=9 fail=0", out.stdout)
+        committed = (ROOT / "evidence/plan/m2-drill.txt").read_text(encoding="utf-8")
+        self.assertEqual(committed, out.stdout)
 
     def test_goal_evidence_is_reproduced_by_a_fresh_run(self):
         out = subprocess.run(

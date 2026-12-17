@@ -45,6 +45,8 @@ MANIFEST_FILES = (
     "tools/m2plan_determinism.py",
     "validation/m2_independent_check.py",
     "tests/test_m2plan.py",
+    "tools/m2drill.py",
+    "evidence/plan/m2-drill.txt",
 )
 
 
@@ -82,26 +84,33 @@ def main():
     check("committed m2-gate-all.txt reproduced by a fresh run",
           committed == in_project)
 
+    committed_f = (EVIDENCE / "m2-falsifiers.txt").read_text(encoding="utf-8")
     falsify_args = [str(TOOLS / "m2plan_falsify.py")]
     falsify_out = run(falsify_args, PROJECT)
     check("m2plan_falsify runs 1..2 identical", run(falsify_args, PROJECT) == falsify_out)
-    committed_f = (EVIDENCE / "m2-falsifiers.txt").read_text(encoding="utf-8")
     check("committed m2-falsifiers.txt reproduced by a fresh run",
           committed_f == falsify_out)
 
+    committed_g = (EVIDENCE / "m2-goals.txt").read_text(encoding="utf-8")
     goals_args = [str(TOOLS / "m2goals.py"), str(PROJECT)]
     goals_out = run(goals_args, PROJECT)
     check("m2goals runs 1..2 identical", run(goals_args, PROJECT) == goals_out)
-    committed_g = (EVIDENCE / "m2-goals.txt").read_text(encoding="utf-8")
     check("committed m2-goals.txt reproduced by a fresh run",
           committed_g == goals_out)
 
+    committed_c = (EVIDENCE / "m2-corpus.txt").read_text(encoding="utf-8")
     corpus_args = [str(TOOLS / "m2model.py"), "--corpus", "--root", str(PROJECT)]
     corpus_out = run(corpus_args, PROJECT)
     check("m2model corpus run 1..2 identical", run(corpus_args, PROJECT) == corpus_out)
-    committed_c = (EVIDENCE / "m2-corpus.txt").read_text(encoding="utf-8")
     check("committed m2-corpus.txt reproduced by a fresh run",
           committed_c == corpus_out)
+
+    committed_d = (EVIDENCE / "m2-drill.txt").read_text(encoding="utf-8")
+    drill_args = [str(TOOLS / "m2drill.py")]
+    drill_out = run(drill_args, PROJECT)
+    check("m2drill runs 1..2 identical", run(drill_args, PROJECT) == drill_out)
+    check("committed m2-drill.txt reproduced by a fresh run",
+          committed_d == drill_out)
 
     manifest = "".join(
         "%s  %s\n"
@@ -125,6 +134,7 @@ def main():
     lines.append("m2plan_falsify sha256: %s" % sha(falsify_out))
     lines.append("m2goals sha256: %s" % sha(goals_out))
     lines.append("m2model corpus sha256: %s" % sha(corpus_out))
+    lines.append("m2drill sha256: %s" % sha(drill_out))
     lines.append("")
     for name, ok, detail in checks:
         lines.append("%s %s%s" % ("OK  " if ok else "FAIL", name, (" — " + detail) if detail else ""))

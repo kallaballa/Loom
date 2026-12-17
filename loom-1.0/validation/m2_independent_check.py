@@ -277,6 +277,21 @@ def main():
     check("the committed corpus evidence refuses all nine inputs",
           "refused=9 accepted=0" in corpus_ev
           and all(("corpus=%s " % n) in corpus_ev for n in corpus_files))
+    laws = re.findall(r"corpus=(\S+) REFUSED verdict=FAIL law=(\S+)", corpus_ev)
+    pinned_laws = dict(laws)
+    expected_laws = {
+        "obs-001-sixth-level.tsv": "level-closed",
+        "obs-003-g1-yes.tsv": "stage-uniformity",
+        "obs-004-fourth-refclass.tsv": "refcount-closed",
+        "obs-005-fifth-epoch.tsv": "epoch-closed",
+        "obs-006-a-reads-body.tsv": "closure-by-construction",
+        "obs-016-trait-two-meanings.tsv": "vocab-bijection",
+        "obs-019-image-process-cell.tsv": "image-binary-epoch",
+        "obs-050-nonmonotone-tier.tsv": "tier-monotone",
+        "obs-057-unregistered-axiom.lean": "axiom-registered",
+    }
+    check("every corpus refusal names its pinned law",
+          pinned_laws == expected_laws and len(laws) == 9)
 
     # --- the mutation sets, re-derived -------------------------------------
     m2_mut_rules = re.findall(r'\(\s*\n\s*"(m2_[a-z_]+)"', read("tools/m2plan_mutations.py"))
@@ -299,21 +314,32 @@ def main():
           re.sub(r"^root: .*$", "root: x", committed, flags=re.M)
           == re.sub(r"^root: .*$", "root: x", lint_out, flags=re.M))
 
+    committed_f = (EVIDENCE / "m2-falsifiers.txt").read_text(encoding="utf-8")
     rc, falsify_out = fresh(["tools/m2plan_falsify.py"])
     check("a fresh m2plan_falsify run is green (exit 0)", rc == 0)
-    check("the committed m2-falsifiers.txt is reproduced byte-for-byte",
-          (EVIDENCE / "m2-falsifiers.txt").read_text(encoding="utf-8") == falsify_out)
+    check("the committed m2-falsifiers.txt is reproduced byte-for-byte (read before the run)",
+          committed_f == falsify_out)
     check("the falsifier suite reports 7 mutations, all red",
           "mutations=7 red_observed=7" in falsify_out)
 
+    committed_g = (EVIDENCE / "m2-goals.txt").read_text(encoding="utf-8")
     rc, goals_out = fresh(["tools/m2goals.py", str(ROOT)])
     check("a fresh m2goals run agrees with the register (exit 0)", rc == 0)
-    check("the committed m2-goals.txt is reproduced byte-for-byte",
-          (EVIDENCE / "m2-goals.txt").read_text(encoding="utf-8") == goals_out)
+    check("the committed m2-goals.txt is reproduced byte-for-byte (read before the run)",
+          committed_g == goals_out)
     live = {l.split()[0]: l.split()[1].split("=")[1] for l in goals_out.splitlines()
             if l.startswith("MG-")}
     check("every register state matches the live observation",
           all(live[g[0]] == g[6] for g in goals))
+
+    committed_d = (EVIDENCE / "m2-drill.txt").read_text(encoding="utf-8")
+    rc, drill_out = fresh(["tools/m2drill.py"])
+    check("a fresh protocol drill is green (exit 0)", rc == 0)
+    check("the committed m2-drill.txt is reproduced byte-for-byte (read before the run)",
+          committed_d == drill_out)
+    check("the drill accepts the correct flip and refuses all eight deviations",
+          "drill=d01-correct-flip result=PASS" in drill_out
+          and "summary: drills=9 pass=9 fail=0" in drill_out)
 
     rc, det_out = fresh(["tools/m2plan_determinism.py"])
     check("the m2 determinism harness is green (exit 0)", rc == 0)
@@ -321,7 +347,7 @@ def main():
 
     # --- the manifests verify ---------------------------------------------
     for name, rel, count in (
-        ("m2", "evidence/plan/m2-manifest.txt", 26),
+        ("m2", "evidence/plan/m2-manifest.txt", 28),
         ("m1", "evidence/plan/m1-manifest.txt", 10),
         ("plan", "evidence/plan/manifest.txt", 11),
     ):

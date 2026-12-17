@@ -64,7 +64,13 @@ levels D-59 assigns (V3 for the lattice rows, V2 for the vocabulary rows) —
 but it is what makes the red side of every goal observable today: each corpus
 mutant is refused now by the mirror checker, and the same input must be refused
 after implementation by the Lean decider, as a committed red case
-(`loomcore/Red.lean`). The mirror-to-Lean agreement itself is a committed
+(`loomcore/Red.lean`). Each refusal is **law-pinned**: every corpus input names
+the single lattice or vocabulary law it violates (`level-closed`,
+`stage-uniformity`, `refcount-closed`, `epoch-closed`,
+`closure-by-construction`, `vocab-bijection`, `image-binary-epoch`,
+`tier-monotone`, `axiom-registered`), the corpus run refuses the input only if
+the findings name that law, and the independent check re-derives the pinning —
+a mutant refused for the wrong reason, or accepted, is a refused corpus run. The mirror-to-Lean agreement itself is a committed
 predicate: `loomcore/Dump.lean` must print, byte-for-byte, the canonical
 rendering `tools/m2model.py --dump` prints — the round-trip discipline of
 D-61, applied to definitions instead of parses.
@@ -93,6 +99,25 @@ Per goal, the protocol is fixed and the gate enforces its shape:
 A goal whose red cannot be reproduced by a committed corpus input, mutation or
 predicate is not accepted, exactly as D-51 refused a discipline that could not
 name its falsifier.
+
+**The protocol is rehearsed, not merely described.** `tools/m2drill.py` builds
+the whole transition on copied roots — a synthetic `loomcore/` (a Lean file
+with no axioms, which is enough to turn MG-013's predicate green without a
+Lean toolchain), the register flip, the falsifier entry, the evidence
+regeneration — and observes the gate set accept it, all six rules green
+(`d01-correct-flip`). It then builds each of the eight deviations the protocol
+forbids — a green without its falsifier, a green still carrying `goal-red:`, a
+red with a premature falsifier, a red without its TDD red, a green without its
+`goal-green:` claim, a stale goal-evidence file, a silent green (register
+green, live red), and a tampered goal-evidence file — and observes the gate
+refuse every one, the witness rule reddening in each case. The drill is
+deterministic, its record is committed (`evidence/plan/m2-drill.txt`,
+`drills=9 pass=9 fail=0`), the determinism harness re-runs it byte-identically,
+and the independent check re-derives its expectations from scratch. The
+tampered-evidence drill is also the standing non-vacuity witness for every
+"committed evidence reproduced" check in the set: those comparisons read the
+committed file *before* the fresh run that would overwrite it, and the drill
+proves a tampered file reddens the witness.
 
 ## 3. The substrate, pinned before it exists
 
@@ -158,12 +183,16 @@ committed mutation that reddens exactly its own rule
 | `m2_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
 | `m2_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m2` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m2goals.py` *and* their observation lines in `evidence/plan/m2-goals.txt`; every goal carries at least one red and one green |
 | `m2_scope` | discharges are closed-world: every token is one of M2's nine OBS ids or four exit clauses; every one of the thirteen is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m2-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §6) |
-| `m2_witness` | the live audit: a fresh `m2goals.py` run reproduces `evidence/plan/m2-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; a fresh corpus run reproduces `evidence/plan/m2-corpus.txt` with every input `REFUSED`; `m2model` verifies the model against the spec; and the M1 plan's committed evidence still holds (`fail=0` records, manifests verifying, falsifier evidence reproduced) |
+| `m2_witness` | the live audit: a fresh `m2goals.py` run reproduces `evidence/plan/m2-goals.txt` byte-for-byte (committed read before the fresh run, so the comparison cannot be vacuous) and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal; a fresh corpus run reproduces `evidence/plan/m2-corpus.txt` with every input `REFUSED` under its pinned law; `m2model` verifies the model against the spec; the committed drill record holds `drills=9 pass=9 fail=0`; and the M1 plan's committed evidence still holds (`fail=0` records, manifests verifying) |
 | `m2_mutations` | `tools/m2plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red |
 
-The set carries the rest of the discipline unchanged: the determinism harness
-`tools/m2plan_determinism.py` (three lint runs, two working directories,
-committed evidence byte-for-byte, manifest regenerated and verified, into
+The set carries the rest of the discipline unchanged: the protocol drill
+`tools/m2drill.py` (nine scenarios, one green acceptance and eight refusals,
+into `evidence/plan/m2-drill.txt`); the determinism harness
+`tools/m2plan_determinism.py` (three lint runs, two working directories, the
+falsifier suite, the goal runner, the corpus run and the drill each run twice
+and byte-identical, committed evidence compared to fresh runs that have not
+yet overwritten it, manifest regenerated and verified, into
 `evidence/plan/m2-gate-determinism.txt`); the green run committed in
 `evidence/plan/m2-gate-all.txt`; the pinned files hashed in
 `evidence/plan/m2-manifest.txt` — growing at M2 exit to pin
@@ -206,6 +235,43 @@ until its predicate passes.
   `m2planlint` itself; this plan's own gates are the plan-of-the-plan,
   validated by their own mutations. A register row for the validator would be
   circular; the falsifier suite is the boundary.
+- **Findings of the extension audit, repaired in this delivery.** The audit
+  that hardened this set found two real defects in the first delivery of the
+  M2 plan's own gates, both repaired here and both witnessed by committed
+  drill scenarios:
+  - **F-M2-1 (vacuous comparisons, real).** `m2_witness`, the determinism
+    harness and the independent check compared committed evidence with a
+    fresh run's output *after* the fresh run had already overwritten the
+    committed file (`m2goals`, `m2model --corpus` and `m2plan_falsify` all
+    write their evidence) — the "committed evidence reproduced" checks were
+    byte-trivially true and could never redden. **Repair:** every comparison
+    reads the committed file before the fresh run; the drill's
+    `d09-tampered-goal-evidence` is the standing red witness that a tampered
+    evidence file reddens the witness.
+  - **F-M2-2 (hardcoded count, real).** `m2_witness` demanded exactly
+    "7/7" red-observed falsifiers, which is true only while a single goal is
+    green; a legitimate M2-in-progress tree (two goals green, eight
+    committed falsifiers) would have been refused. **Repair:** the expected
+    count is derived — six rule mutations plus the register's green rows —
+    and the drill's `d01-correct-flip` witnesses a two-green tree accepted.
+  - Recorded, repair declined: the M1 plan's determinism harness
+    (`tools/m1plan_determinism.py`) has the same read-after-run shape for its
+    committed-evidence comparisons. Its behavioral determinism checks ("runs
+    1..2 identical") are sound, so nothing false is claimed; repairing the
+    closed M1 set is out of this plan's scope, exactly as the M1 plan declined
+    to extend the 1.0 manifest. The defect this entry names is in the M1
+    set's own office.
+- **CI is not a gate of this set.** No claim in this document or its evidence
+  depends on a continuous-integration service; the validation surface is the
+  committed tools, harnesses and independent check, all of which run
+  deterministic and green in a plain checkout. When a CI runner becomes
+  available it may run the same set, but its absence reddens nothing.
+- **The drill's synthetic loomcore is a rehearsal, not an implementation.**
+  MG-013's predicate is the only one a synthetic `loomcore/` can turn green
+  without a Lean toolchain (it needs only a directory with no unregistered
+  axioms); the drill therefore proves the register, protocol, falsifier and
+  evidence machinery end to end — not the Lean theorems, whose green still
+  requires the pinned toolchain and stays red until M2 implements it.
 - **Theorem statements are pinned by name, not by proof script.** The
   predicates match `stage_uniformity`, `closure_by_construction` and the
   `red_case_obs_*` names; *how* they are proved is M2's own work, checked by
@@ -219,9 +285,12 @@ M2 is fourteen micro-goals with committed falsifier inputs, committed green
 predicates, and a live state column that refuses every lie in both
 directions; the nine discharged OBS rows and four exit clauses are covered by
 the register; the model, the corpus and the mirror checker make every red
-observable today; and the whole is held to red-before-green, mutation
-locality, byte-identical determinism, a hash-pinned manifest and a
-from-scratch independent re-check. The plan is delivered red, by
-construction: its success condition is that implementing M2 turns it green,
-goal by goal, falsifier by falsifier, until the exit audit runs and the
+observable today, each corpus refusal pinned to the law it violates; the
+protocol is rehearsed end to end by a nine-scenario drill that accepts the
+one correct transition and refuses all eight deviations; and the whole is
+held to red-before-green, mutation locality, byte-identical determinism, a
+hash-pinned manifest and a from-scratch independent re-check whose
+committed-evidence comparisons are proven non-vacuous. The plan is delivered
+red, by construction: its success condition is that implementing M2 turns it
+green, goal by goal, falsifier by falsifier, until the exit audit runs and the
 ledger's nine rows stand at their levels.

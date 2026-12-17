@@ -1,0 +1,13 @@
+loom-m2-drill: the red-to-green protocol, rehearsed end to end on a synthetic loomcore
+
+drill=d01-correct-flip result=PASS red_rules=0 detail=the protocol, correctly executed, is accepted green by all six rules
+drill=d02-green-without-falsifier result=RED-EXPECTED red_rules=m2_witness detail=the deviation is refused by the gate
+drill=d03-green-keeping-goal-red result=RED-EXPECTED red_rules=m2_ordering,m2_witness detail=the deviation is refused by the gate
+drill=d04-red-with-premature-falsifier result=RED-EXPECTED red_rules=m2_ordering,m2_witness detail=the deviation is refused by the gate
+drill=d05-red-without-goal-red result=RED-EXPECTED red_rules=m2_witness detail=the deviation is refused by the gate
+drill=d06-green-without-goal-green result=RED-EXPECTED red_rules=m2_ordering,m2_witness detail=the deviation is refused by the gate
+drill=d07-stale-goal-evidence result=RED-EXPECTED red_rules=m2_ordering,m2_witness detail=the deviation is refused by the gate
+drill=d08-silent-green result=RED-EXPECTED red_rules=m2_ordering,m2_witness detail=the deviation is refused by the gate
+drill=d09-tampered-goal-evidence result=RED-EXPECTED red_rules=m2_witness detail=the deviation is refused by the gate
+
+summary: drills=9 pass=9 fail=0

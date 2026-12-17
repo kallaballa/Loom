@@ -1,13 +1,13 @@
 loom-m2-corpus: one committed falsifier input per discharged OBS row
 
-corpus=obs-001-sixth-level.tsv REFUSED verdict=FAIL
-corpus=obs-003-g1-yes.tsv REFUSED verdict=FAIL
-corpus=obs-004-fourth-refclass.tsv REFUSED verdict=FAIL
-corpus=obs-005-fifth-epoch.tsv REFUSED verdict=FAIL
-corpus=obs-006-a-reads-body.tsv REFUSED verdict=FAIL
-corpus=obs-016-trait-two-meanings.tsv REFUSED verdict=FAIL
-corpus=obs-019-image-process-cell.tsv REFUSED verdict=FAIL
-corpus=obs-050-nonmonotone-tier.tsv REFUSED verdict=FAIL
-corpus=obs-057-unregistered-axiom.lean REFUSED verdict=FAIL
+corpus=obs-001-sixth-level.tsv REFUSED verdict=FAIL law=level-closed
+corpus=obs-003-g1-yes.tsv REFUSED verdict=FAIL law=stage-uniformity
+corpus=obs-004-fourth-refclass.tsv REFUSED verdict=FAIL law=refcount-closed
+corpus=obs-005-fifth-epoch.tsv REFUSED verdict=FAIL law=epoch-closed
+corpus=obs-006-a-reads-body.tsv REFUSED verdict=FAIL law=closure-by-construction
+corpus=obs-016-trait-two-meanings.tsv REFUSED verdict=FAIL law=vocab-bijection
+corpus=obs-019-image-process-cell.tsv REFUSED verdict=FAIL law=image-binary-epoch
+corpus=obs-050-nonmonotone-tier.tsv REFUSED verdict=FAIL law=tier-monotone
+corpus=obs-057-unregistered-axiom.lean REFUSED verdict=FAIL law=axiom-registered
 
 summary: inputs=9 refused=9 accepted=0

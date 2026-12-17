@@ -297,6 +297,17 @@ def run_gate(root, model_rel=MODEL):
     return findings
 
 
+CORPUS_EXPECTATIONS = {
+    "obs-001-sixth-level.tsv": ("level-closed", "level: ids are"),
+    "obs-003-g1-yes.tsv": ("stage-uniformity", "spec 1.3: E G1 is 'no' in the spec, 'yes' in the model"),
+    "obs-004-fourth-refclass.tsv": ("refcount-closed", "refclass: ids are"),
+    "obs-005-fifth-epoch.tsv": ("epoch-closed", "epoch: ids are"),
+    "obs-006-a-reads-body.tsv": ("closure-by-construction", "level: content A -> B is not closed"),
+    "obs-016-trait-two-meanings.tsv": ("vocab-bijection", "vocab: a word carries more than one meaning"),
+    "obs-019-image-process-cell.tsv": ("image-binary-epoch", "image: epoch is 'process', expected binary"),
+    "obs-050-nonmonotone-tier.tsv": ("tier-monotone", "tier row T4: gate set"),
+}
+
 def run_corpus(root=PROJECT):
     """Refuse every committed corpus mutant; returns (lines, ok)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -315,16 +326,23 @@ def run_corpus(root=PROJECT):
             findings += verify_against_spec(spec, rows)
         except ValueError as e:
             findings = [str(e)]
-        if findings:
+        law, expected = CORPUS_EXPECTATIONS.get(path.name, (None, None))
+        if findings and expected is not None and expected not in "\n".join(findings):
+            accepted.append(path.name)
+            lines.append(
+                "corpus=%s REFUSED verdict=FAIL law=%s UNPINNED (the findings do not name the pinned law)"
+                % (path.name, law or "?")
+            )
+        elif findings:
             refused += 1
-            lines.append("corpus=%s REFUSED verdict=FAIL" % path.name)
+            lines.append("corpus=%s REFUSED verdict=FAIL law=%s" % (path.name, law or "?"))
         else:
             accepted.append(path.name)
             lines.append("corpus=%s ACCEPTED verdict=PASS (the mutant was not refused)" % path.name)
     ok, verdict = axiomlint.selftest()
     if ok:
         refused += 1
-        lines.append("corpus=obs-057-unregistered-axiom.lean REFUSED verdict=FAIL")
+        lines.append("corpus=obs-057-unregistered-axiom.lean REFUSED verdict=FAIL law=axiom-registered")
     else:
         accepted.append("obs-057-unregistered-axiom.lean")
         lines.append("corpus=obs-057-unregistered-axiom.lean ACCEPTED verdict=PASS (verdict=%s)" % verdict)

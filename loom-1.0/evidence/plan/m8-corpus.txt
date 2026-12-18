@@ -1,0 +1,7 @@
+loom-m8-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-015-two-fills.tsv REFUSED verdict=FAIL law=signature-is-key
+corpus=obs-040-emitting-initializer.tsv REFUSED verdict=FAIL law=initializer-no-emit
+corpus=obs-042-ninth-gate.tsv REFUSED verdict=FAIL law=gates-closed-at-eight
+
+summary: inputs=3 refused=3 accepted=0

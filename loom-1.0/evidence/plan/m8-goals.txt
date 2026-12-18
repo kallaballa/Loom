@@ -1,0 +1,20 @@
+loom-m8goals: live observation of the sixteen micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/Gates.lean is absent
+MG-002 state=red RED-OBSERVED detail=theorem gates_refuse_their_named_object is not stated in Gates.lean
+MG-003 state=red RED-OBSERVED detail=loomcore/Gates.lean is absent
+MG-004 state=red RED-OBSERVED detail=loomcore/Gates.lean is absent
+MG-005 state=red RED-OBSERVED detail=theorem signature_is_the_key is not stated in Gates.lean
+MG-006 state=red RED-OBSERVED detail=theorem slot_fill_binds_at_level_E is not stated in Gates.lean
+MG-007 state=red RED-OBSERVED detail=theorem filler_downward_dependence is not stated in Gates.lean
+MG-008 state=red RED-OBSERVED detail=theorem fill_change_changes_own_cache_key is not stated in Gates.lean
+MG-009 state=red RED-OBSERVED detail=loomcore/Init.lean is absent
+MG-010 state=red RED-OBSERVED detail=theorem failing_initializer_aborts_named is not stated in Init.lean
+MG-011 state=red RED-OBSERVED detail=loomcore/RedM8.lean is absent
+MG-012 state=red RED-OBSERVED detail=theorem caps_bijection_rederived is not stated in Gates.lean
+MG-013 state=red RED-OBSERVED detail=theorem shell_paths_registered is not stated in Gates.lean
+MG-014 state=red RED-OBSERVED detail=theorem caps_cross_exactly_one_gate is not stated in Gates.lean
+MG-015 state=green GREEN-OBSERVED detail=m8model green against the spec's 2.7, 6.15, 8.1, 8.2 and 8.11, all three corpus inputs refused, the bijections re-derived, deterministic
+MG-016 state=red RED-OBSERVED detail=14 of the fifteen implementation goals are still red
+
+summary: goals=16 red=15 green=1 state_mismatches=0

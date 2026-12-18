@@ -1,0 +1,10 @@
+loom-m7-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-017-second-writer.tsv REFUSED verdict=FAIL law=alias-xor-mutation
+corpus=obs-021-chew-collision.tsv REFUSED verdict=FAIL law=chew-one-word-one-meaning
+corpus=obs-026-region-escape.tsv REFUSED verdict=FAIL law=region-escape-checked
+corpus=obs-034-row-drop.tsv REFUSED verdict=FAIL law=fail-propagates-and-resumes
+corpus=obs-046-row-unification.tsv REFUSED verdict=FAIL law=row-passthrough-not-unification
+corpus=obs-055-unchecked-requirement.tsv REFUSED verdict=FAIL law=chew-requirements-checked
+
+summary: inputs=6 refused=6 accepted=0

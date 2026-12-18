@@ -1,0 +1,10 @@
+handler: construct one shape record-of-continuations
+fail: propagation up-the-row catch handler-catches resume yes
+yield: handler for direction to-enclosing-handler
+region: extent lexical death one-call-at-scope-exit alias-law suspended-inside contents cyclic-shared-structure escape checked safety not-borrow-checking
+view: kind borrow modes own-share-mut
+holder: writable one-at-a-time proof mut-is-uniqueness
+chew: protocol Chew unit chi destination named-target edition part-of-protocol abi open-extension ordering resolved-or-refused debugger rung-agnostic
+row: order source-order canonicalise none polymorphism passthrough unification none purity checked-absence
+progress: g0 no-stuck-states g1 modulo-handler-dispatch stage per-stage
+boundary: effects nine region-model 6.3-limited-allowed-recorded

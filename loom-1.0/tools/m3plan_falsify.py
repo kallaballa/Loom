@@ -17,12 +17,29 @@ tamper arms witness it instead.
 Goal falsifiers: one committed corruption per green micro-goal. On the
 mutated copy the goal's predicate must read RED, and every *other* green
 goal of the register must stay green — a corruption that breaks the whole
-tree reddens everything and proves nothing.
+tree reddens everything and proves nothing. The exit audit (MG-016) is
+excluded from spread attribution: it aggregates every other goal by
+construction, so any goal falsifier reddens it through no fault of the
+corruption — its office is to redden when a goal reddens, and its own
+falsifier (which corrupts the 1.0 manifest the audit verifies) witnesses
+it instead.
+
+While the suite runs it marks the process tree with LOOM_M3_NESTED_AUDIT:
+the exit audit's fresh re-run of the falsifier suites (itself included)
+would otherwise nest this suite inside its own locality observations,
+each level re-copying the whole tree, and the audit's own office — to
+re-run the parent sets once, at exit — is already discharged by the
+witness's record checks. Under the marker the audit verifies the five
+committed falsifier records instead; the discipline's own pattern for
+parent-set verification (M3 plan, honesty register: "verified through
+their records ... rather than re-running their full audits on every
+gate run").
 
 Writes evidence/plan/m3-falsifiers.txt. Exits 1 if anything fails to
 redden or violates locality (a gate never observed red is not a gate; a
 green goal without a reproducible, surgical red is a silent green).
 """
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -37,6 +54,18 @@ EVIDENCE = ROOT / "evidence" / "plan"
 
 
 def run_suite(rule_mutations, goal_mutations):
+    _nested = os.environ.get("LOOM_M3_NESTED_AUDIT")
+    os.environ["LOOM_M3_NESTED_AUDIT"] = "1"
+    try:
+        return _run_suite(rule_mutations, goal_mutations)
+    finally:
+        if _nested is None:
+            del os.environ["LOOM_M3_NESTED_AUDIT"]
+        else:
+            os.environ["LOOM_M3_NESTED_AUDIT"] = _nested
+
+
+def _run_suite(rule_mutations, goal_mutations):
     lines = [
         "loom-m3plan-falsify: one committed mutation per m3planlint rule, one falsifier per green goal",
         "",
@@ -82,6 +111,10 @@ def run_suite(rule_mutations, goal_mutations):
                 states = m3goals.register_states(root)
                 spread = []
                 for other, state in sorted(states.items()):
+                    # MG-016 is the exit audit: it aggregates every other
+                    # goal, so any goal falsifier reddens it by construction.
+                    if other == "MG-016":
+                        continue
                     if state == "green" and other != gid:
                         still_green, _d = m3goals.PREDICATES[other](root)
                         if not still_green:

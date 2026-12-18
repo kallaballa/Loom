@@ -13,6 +13,7 @@ two runs produce byte-identical output. Writes evidence/plan/m3-goals.txt.
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -88,8 +89,15 @@ def _dump(root, _memo={}):
 
 
 def _dump_lines(root, prefix):
+    """Per-line red granularity (the F-M3-5 discipline): a round-trip
+    mismatch still yields the dump's own lines, so a goal whose own line
+    matches reads green and the corruption reddens exactly the goal
+    whose line it corrupts. The whole-output byte-exactness the
+    mismatch reports is pinned by the exit audit (MG-016), which
+    compares the fresh dump against the canonical rendering as one
+    tree; a line no goal reads individually is still refused there."""
     ok, detail, dump = _dump(root)
-    if not ok:
+    if not ok and not dump:
         return None, detail
     return [l for l in dump.splitlines() if l.startswith(prefix)], detail
 
@@ -305,6 +313,49 @@ def _manifest_verifies(root, rel, count):
     return True
 
 
+def _m2_green(root):
+    text = _read(root, "evidence/plan/m2-microgoals.tsv")
+    n = 0
+    if text:
+        for i, line in enumerate(text.splitlines()):
+            if i == 0 or not line.strip():
+                continue
+            cols = line.split("\t")
+            if len(cols) == 8 and cols[6] == "green":
+                n += 1
+    return n
+
+
+def _record_findings(root):
+    """The five falsifier records, verified instead of re-run when the exit
+    audit is itself being observed by a falsifier suite (LOOM_M3_NESTED_AUDIT):
+    a fresh nested re-run would copy the whole tree once per observation, and
+    the audit's office — to re-run the parent sets once, at exit — is the
+    witness's record-check office everywhere else in the discipline."""
+    states = register_states(root)
+    m3_green = sum(1 for s in states.values() if s == "green")
+    m2_green = _m2_green(root)
+    expected = {
+        "evidence/plan/falsifiers.txt": "mutations=6 red_observed=6",
+        "evidence/falsifiers.txt": "mutations=19 red_observed=19",
+        "evidence/plan/m1-falsifiers.txt": "mutations=6 red_observed=6",
+        "evidence/plan/m2-falsifiers.txt": (
+            "summary: mutations=%d red_observed=%d not_observed=0"
+            % (6 + m2_green, 6 + m2_green)
+        ),
+        "evidence/plan/m3-falsifiers.txt": (
+            "summary: mutations=%d red_observed=%d not_observed=0 locality_exact=%d locality_violations=0"
+            % (6 + m3_green, 6 + m3_green, 6 + m3_green)
+        ),
+    }
+    findings = []
+    for rel, needle in sorted(expected.items()):
+        text = _read(root, rel)
+        if text is None or needle not in text:
+            findings.append(rel)
+    return findings
+
+
 def _pred_mg016(root):
     results = observe(root, upto=15)
     red = [r["id"] for r in results if r["verdict"] == "red"]
@@ -325,30 +376,39 @@ def _pred_mg016(root):
     checks.append(("m1planlint 6/6", rc == 0))
     rc, out = _stack(root, ["tools/m2planlint.py"])
     checks.append(("m2planlint 6/6", rc == 0))
-    rc, out = _stack(root, ["tools/plan_falsify.py"])
-    checks.append(("plan falsifier 6/6", rc == 0 and "mutations=6 red_observed=6" in out))
-    rc, out = _stack(root, ["tools/falsify.py"])
-    checks.append(("1.0 falsifier 19/19", rc == 0 and "mutations=19 red_observed=19" in out))
-    rc, out = _stack(root, ["tools/m1plan_falsify.py"])
-    checks.append(("m1 falsifier 6/6", rc == 0 and "mutations=6 red_observed=6" in out))
-    rc, out = _stack(root, ["tools/m2plan_falsify.py"])
-    checks.append(("m2 falsifier suite green", rc == 0 and "not_observed=0" in out))
-    rc, out = _stack(root, ["tools/m3plan_falsify.py"])
-    checks.append(("m3 falsifier suite green", rc == 0 and "not_observed=0" in out))
-    for rel in (
-        "evidence/plan/gate-determinism.txt",
-        "evidence/plan/m1-gate-determinism.txt",
-        "evidence/plan/m2-gate-determinism.txt",
-        "evidence/gate-determinism.txt",
+    ok, _detail, _dump_out = _dump(root)
+    checks.append(("the DumpM3 round trip is byte-exact", ok))
+    if os.environ.get("LOOM_M3_NESTED_AUDIT"):
+        for rel in _record_findings(root):
+            checks.append(("the %s record verifies" % rel, False))
+    else:
+        rc, out = _stack(root, ["tools/plan_falsify.py"])
+        checks.append(("plan falsifier 6/6", rc == 0 and "mutations=6 red_observed=6" in out))
+        rc, out = _stack(root, ["tools/falsify.py"])
+        checks.append(("1.0 falsifier 19/19", rc == 0 and "mutations=19 red_observed=19" in out))
+        rc, out = _stack(root, ["tools/m1plan_falsify.py"])
+        checks.append(("m1 falsifier 6/6", rc == 0 and "mutations=6 red_observed=6" in out))
+        rc, out = _stack(root, ["tools/m2plan_falsify.py"])
+        checks.append(("m2 falsifier suite green", rc == 0 and "not_observed=0" in out))
+        rc, out = _stack(root, ["tools/m3plan_falsify.py"])
+        checks.append(("m3 falsifier suite green", rc == 0 and "not_observed=0" in out))
+    # the 1.0 determinism record predates the plan-level summary format:
+    # its success marker is the trailing `exit 0` of its own harness, so
+    # the marker is per-record (the plan-level records carry fail=0)
+    for rel, marker in (
+        ("evidence/plan/gate-determinism.txt", "fail=0"),
+        ("evidence/plan/m1-gate-determinism.txt", "fail=0"),
+        ("evidence/plan/m2-gate-determinism.txt", "fail=0"),
+        ("evidence/gate-determinism.txt", "exit 0"),
     ):
         text = _read(root, rel)
-        checks.append(("%s fail=0" % rel, text is not None and "fail=0" in text))
+        checks.append(("%s %s" % (rel, marker), text is not None and marker in text))
     for rel, count in (
         ("evidence/manifest.txt", 10),
         ("evidence/plan/manifest.txt", 11),
         ("evidence/plan/m1-manifest.txt", 10),
         ("evidence/plan/m2-manifest.txt", 35),
-        ("evidence/plan/m3-manifest.txt", 30),
+        ("evidence/plan/m3-manifest.txt", 37),
     ):
         checks.append(("%s verifies" % rel, _manifest_verifies(root, rel, count)))
     failed = [name for name, ok in checks if not ok]

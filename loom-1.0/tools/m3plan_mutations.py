@@ -17,11 +17,22 @@ from m3plan_determinism import MANIFEST_FILES
 ROOT = Path(__file__).resolve().parent.parent
 
 M3PLAN, GOALS, MUT3, MODEL = "m3plan", "goals", "mut3", "model"
+SYNTAX, EFFECTS, STATICS = "syntax", "effects", "statics"
+RUNTIME, DUMPM3, REDM3 = "runtime", "dumpm3", "redm3"
+LOOM, MANIFEST10 = "loom", "manifest10"
 DOCS = {
     M3PLAN: "loom-1.1-M3-plan.md",
     GOALS: "evidence/plan/m3-microgoals.tsv",
     MUT3: "tools/m3plan_mutations.py",
     MODEL: "evidence/plan/m3-model.tsv",
+    SYNTAX: "loomcore/Syntax.lean",
+    EFFECTS: "loomcore/Effects.lean",
+    STATICS: "loomcore/Statics.lean",
+    RUNTIME: "loomcore/Runtime.lean",
+    DUMPM3: "loomcore/DumpM3.lean",
+    REDM3: "loomcore/RedM3.lean",
+    LOOM: "loomcore/Loom.lean",
+    MANIFEST10: "evidence/manifest.txt",
 }
 
 MUTATIONS = [
@@ -46,8 +57,8 @@ MUTATIONS = [
         "repoint MG-003's corpus red at the nonexistent obs-013-nonexistent.tsv",
         GOALS,
         lambda t: t.replace(
-            "corpus:evidence/plan/m3-corpus/obs-013-let-alloc-row.tsv corpus:evidence/plan/m3-corpus/obs-027-io-stage0-row.tsv goal-red:MG-003",
-            "corpus:evidence/plan/m3-corpus/obs-013-nonexistent.tsv corpus:evidence/plan/m3-corpus/obs-027-io-stage0-row.tsv goal-red:MG-003",
+            "corpus:evidence/plan/m3-corpus/obs-013-let-alloc-row.tsv corpus:evidence/plan/m3-corpus/obs-027-io-stage0-row.tsv",
+            "corpus:evidence/plan/m3-corpus/obs-013-nonexistent.tsv corpus:evidence/plan/m3-corpus/obs-027-io-stage0-row.tsv",
             1,
         ),
     ),

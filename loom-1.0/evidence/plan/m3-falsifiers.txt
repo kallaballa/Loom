@@ -6,6 +6,21 @@ rule=m3_ordering mutation="repoint MG-003's corpus red at the nonexistent obs-01
 rule=m3_scope mutation="corrupt MG-003's discharge to OBS-055, which is outside M3's eleven" RED-OBSERVED verdict=FAIL locality=EXACT
 rule=m3_witness mutation="flip MG-014's state to red while its live predicate is green" RED-OBSERVED verdict=FAIL locality=EXACT
 rule=m3_mutations mutation="rename the committed m3_scope mutation so no mutation names it" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-001 mutation="double-space Syntax.lean's List Effect so the ordered-row law is no longer stated" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-002 mutation="corrupt the dump's effects line so the closed nine do not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-003 mutation="corrupt the dump's stage0 line so the stage-0 subset does not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-004 mutation="double-space Statics.lean's stage0_closure statement so the theorem is no longer stated" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-005 mutation="double-space Statics.lean's typechecking_decidable statement so the theorem is no longer stated" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-006 mutation="double-space Statics.lean's downward_dependence statement so the theorem is no longer stated" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-007 mutation="corrupt the dump's fin line so the checked boundary does not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-008 mutation="corrupt the dump's ident line so the identifier positions do not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-009 mutation="corrupt the dump's purity line so the purity claim does not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-010 mutation="double-space Effects.lean's row_omission_refused statement so the theorem is no longer stated" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-011 mutation="corrupt the dump's conv line so the interconversion does not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-012 mutation="add an unregistered axiom to loomcore/Runtime.lean so the axiom gate refuses it" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-013 mutation="corrupt the dump's stage2 line so the G2 claim does not match the model" RED-OBSERVED verdict=FAIL locality=EXACT
 goal=MG-014 mutation="corrupt the committed model's interconversion direction to an implicit result-to-option coercion" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-015 mutation="drop the committed red case obs-012 from RedM3.lean" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-016 mutation="corrupt the 1.0 manifest the exit audit verifies so it cannot verify" RED-OBSERVED verdict=FAIL locality=EXACT
 
-summary: mutations=7 red_observed=7 not_observed=0 locality_exact=7 locality_violations=0
+summary: mutations=22 red_observed=22 not_observed=0 locality_exact=22 locality_violations=0

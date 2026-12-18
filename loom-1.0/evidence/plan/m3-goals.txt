@@ -1,20 +1,20 @@
 loom-m3goals: live observation of the sixteen micro-goal predicates
 
-MG-001 state=red RED-OBSERVED detail=loomcore/Syntax.lean is absent
-MG-002 state=red RED-OBSERVED detail=loomcore/Effects.lean is absent
-MG-003 state=red RED-OBSERVED detail=the DumpM3.lean round trip failed to run
-MG-004 state=red RED-OBSERVED detail=theorem stage0_closure is not stated in Statics.lean
-MG-005 state=red RED-OBSERVED detail=theorem typechecking_decidable is not stated in Statics.lean
-MG-006 state=red RED-OBSERVED detail=theorem downward_dependence is not stated in Statics.lean
-MG-007 state=red RED-OBSERVED detail=theorem fin_checked_boundary is not stated in Statics.lean
-MG-008 state=red RED-OBSERVED detail=theorem name_infix_disjoint is not stated in Statics.lean
-MG-009 state=red RED-OBSERVED detail=theorem row_empty_is_pure is not stated in Effects.lean
-MG-010 state=red RED-OBSERVED detail=theorem row_omission_refused is not stated in Effects.lean
-MG-011 state=red RED-OBSERVED detail=theorem to_result_free is not stated in Statics.lean
-MG-012 state=red RED-OBSERVED detail=loomcore/Runtime.lean is absent
-MG-013 state=red RED-OBSERVED detail=theorem g2_unrepresentable is not stated in Statics.lean
+MG-001 state=green GREEN-OBSERVED detail=lake build green; the staged core syntax builds
+MG-002 state=green GREEN-OBSERVED detail=lake build green; the nine effects are closed, each cell Decidable
+MG-003 state=green GREEN-OBSERVED detail=lake build green; the stage-0 subset is closed at emit and fail, Decidable
+MG-004 state=green GREEN-OBSERVED detail=lake build green; the stage-0 closure theorem builds and its falsifier is refuted
+MG-005 state=green GREEN-OBSERVED detail=lake build green; every typing rule is decidable, so checking terminates
+MG-006 state=green GREEN-OBSERVED detail=lake build green; the G1-dependent-type falsifier is refuted
+MG-007 state=green GREEN-OBSERVED detail=lake build green; Fin.wrap is the single checked boundary and the literal is stage-0
+MG-008 state=green GREEN-OBSERVED detail=lake build green; the two identifier positions are disjoint
+MG-009 state=green GREEN-OBSERVED detail=lake build green; an empty row is a machine-checked purity claim
+MG-010 state=green GREEN-OBSERVED detail=lake build green; an effect performed and omitted from the row is refused, proved
+MG-011 state=green GREEN-OBSERVED detail=lake build green; the to-Result widening is free and ok() is named
+MG-012 state=green GREEN-OBSERVED detail=the two runtime interfaces are explicit parameters, registered per D-62, shape checked
+MG-013 state=green GREEN-OBSERVED detail=lake build green; no construct admits a stage-2 value, proved
 MG-014 state=green GREEN-OBSERVED detail=m3model green against the spec, all eleven corpus inputs refused, deterministic
-MG-015 state=red RED-OBSERVED detail=loomcore/RedM3.lean is absent
-MG-016 state=red RED-OBSERVED detail=14 of the fifteen implementation goals are still red
+MG-015 state=green GREEN-OBSERVED detail=lake build green; all eleven red cases are proved to decide false
+MG-016 state=green GREEN-OBSERVED detail=all fifteen goals green; M2 complete; the full stack green; the exit audit passes
 
-summary: goals=16 red=15 green=1 state_mismatches=0
+summary: goals=16 red=0 green=16 state_mismatches=0

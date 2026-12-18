@@ -739,7 +739,7 @@ def rule_m4_witness(ctx):
         ("evidence/plan/m1-manifest.txt", 10),
         ("evidence/plan/manifest.txt", 11),
         ("evidence/plan/m2-manifest.txt", 35),
-        ("evidence/plan/m3-manifest.txt", 30),
+        ("evidence/plan/m3-manifest.txt", 37),
     ):
         if not _hash_ok(ctx, rel, count):
             f.append(Finding(rel, "the %s does not verify (sha256)" % rel.rsplit("/", 1)[-1]))

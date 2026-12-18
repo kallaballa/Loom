@@ -49,6 +49,13 @@ MANIFEST_FILES = (
     "tests/test_m3plan.py",
     "tools/m3drill.py",
     "evidence/plan/m3-drill.txt",
+    "loomcore/Syntax.lean",
+    "loomcore/Effects.lean",
+    "loomcore/Statics.lean",
+    "loomcore/Runtime.lean",
+    "loomcore/DumpM3.lean",
+    "loomcore/RedM3.lean",
+    "loomcore/FalsifiersM3.lean",
 )
 
 

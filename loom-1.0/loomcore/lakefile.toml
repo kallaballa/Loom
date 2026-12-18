@@ -1,6 +1,6 @@
 name = "loomcore"
 version = "1.1.0"
-description = "the mechanized trust lattice and vocabulary of Loom 1.1 (M2)"
+description = "the mechanized core of Loom 1.1 (M2 lattice and vocabulary, M3 statics and effects)"
 
 # The lattice and the vocabulary of M2 need no mathlib (D-58 allows it;
 # the M2 plan pins its absence for this milestone).
@@ -8,4 +8,4 @@ defaultTargets = ["Loom"]
 
 [[lean_lib]]
 name = "Loom"
-globs = ["Loom", "Lattice", "Vocabulary", "Red", "Falsifiers"]
+globs = ["Loom", "Lattice", "Vocabulary", "Red", "Falsifiers", "Syntax", "Effects", "Statics", "Runtime", "RedM3", "FalsifiersM3"]

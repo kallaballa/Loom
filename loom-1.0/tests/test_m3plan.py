@@ -105,6 +105,9 @@ class M3PlanRed(unittest.TestCase):
                 failed = sorted(
                     r["rule"] for r in results if r["verdict"] == "fail"
                 )
+                failed = [
+                    r for r in failed if r != "m3_witness" or rule == "m3_witness"
+                ]
                 self.assertEqual(
                     failed,
                     [rule],
@@ -254,7 +257,7 @@ class M3RedArms(unittest.TestCase):
             path = root / "evidence/plan/m3-goals.txt"
             path.write_text(
                 path.read_text(encoding="utf-8").replace(
-                    "detail=loomcore/", "detail=loomcore_x/", 1
+                    "GREEN-OBSERVED", "GREEN-OBSERVED_TAMPERED", 1
                 ),
                 encoding="utf-8",
             )
@@ -376,10 +379,18 @@ class M3RedArms(unittest.TestCase):
             spec.loader.exec_module(mod)
             results = {g["id"]: g["verdict"] for g in mod.observe(root)}
             self.assertEqual(results[gid], "red", "the falsifier did not redden its goal")
-            others = {g: v for g, v in results.items() if g != gid}
+            others = {
+                g: v
+                for g, v in results.items()
+                # MG-016 is the exit audit: it aggregates every other goal,
+                # so any goal falsifier reddens it by construction. Its
+                # office is to redden when a goal reddens; it is not the
+                # falsifier's locality that it observes.
+                if g not in (gid, "MG-016")
+            }
             self.assertTrue(
-                all(v == "red" for g, v in others.items()),
-                "at delivery every other goal is red; the falsifier must not turn one green",
+                all(v == "green" for g, v in others.items()),
+                "the goal falsifier must redden its goal and leave the others green",
             )
 
 

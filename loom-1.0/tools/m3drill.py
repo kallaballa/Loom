@@ -37,6 +37,51 @@ GOALS = "evidence/plan/m3-microgoals.tsv"
 MUT3 = "tools/m3plan_mutations.py"
 GMUT = "tools/m3goal_mutations.py"
 
+GMUT_REWOUND = '''#!/usr/bin/env python3
+"""m3goal_mutations: rehearsal copy, rewound to the plan-as-delivered
+state: only the mirror tier's goal is green, so only its falsifier is
+committed."""
+from m3plan_mutations import MODEL
+
+GOAL_MUTATIONS = [
+    (
+        "m3-mg-014-model-cell",
+        "MG-014",
+        "corrupt the committed model's interconversion direction to an implicit result-to-option coercion",
+        MODEL,
+        lambda t: t.replace("conv\timplicit-coercion\tnone", "conv\timplicit-coercion\tresult-to-option", 1),
+    ),
+]
+'''
+
+LAKEFILE_M2 = '''name = "loomcore"
+version = "1.1.0"
+description = "the mechanized trust lattice and vocabulary of Loom 1.1 (M2)"
+
+# The lattice and the vocabulary of M2 need no mathlib (D-58 allows it;
+# the M2 plan pins its absence for this milestone).
+defaultTargets = ["Loom"]
+
+[[lean_lib]]
+name = "Loom"
+globs = ["Loom", "Lattice", "Vocabulary", "Red", "Falsifiers"]
+'''
+
+LOOM_M2 = '''/- Loom 1.1 M2: the trust lattice and the vocabulary, mechanized.
+
+The normative artifact of OBS-001, 003, 004, 005, 006, 016, 019 and 050
+is this package: `Lattice.lean` carries the lattice of spec sections
+1.2-1.8, `Vocabulary.lean` carries the registries of sections 2.8 and
+2.11, `Red.lean` holds one committed red case per corpus input, and
+`Falsifiers.lean` elaborates the negations of the two theorems at the
+spec's own named falsifiers. `Dump.lean` prints the canonical rendering
+the committed mirror model must reproduce byte-for-byte. -/
+import Lattice
+import Vocabulary
+import Red
+import Falsifiers
+'''
+
 FALSIFIER_ENTRY = '''    (
         "m3-mg-012-unregistered-axiom",
         "MG-012",
@@ -62,6 +107,50 @@ def copy_root(dst):
         PROJECT, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".lake")
     )
     return dst
+
+
+def rewind(root):
+    """Restore a copy to the plan-as-delivered state: M3's seven loomcore/
+    files removed, the M2 scaffold files restored, the register red
+    except the mirror tier, the goal-falsifier module holding the MG-014
+    entry alone, both manifests regenerated for the rewound tree, and
+    the evidence regenerated to match."""
+    lc = root / "loomcore"
+    for name in ("Syntax.lean", "Effects.lean", "Statics.lean", "Runtime.lean",
+                 "DumpM3.lean", "RedM3.lean", "FalsifiersM3.lean"):
+        p = lc / name
+        if p.exists():
+            p.unlink()
+    (lc / "lakefile.toml").write_text(LAKEFILE_M2, encoding="utf-8")
+    (lc / "Loom.lean").write_text(LOOM_M2, encoding="utf-8")
+    path = root / GOALS
+    out = []
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        cols = line.split("\t")
+        if i and len(cols) == 8 and cols[0] != "MG-014" and cols[6] == "green":
+            red = [x for x in cols[1].split() if not x.startswith("mutation-goal:")]
+            red.append("goal-red:%s" % cols[0])
+            cols[1] = " ".join(red)
+            green = [
+                x for x in cols[2].split() if not x.startswith("evidence:loomcore/")
+            ]
+            cols[2] = " ".join(green)
+            cols[6] = "red"
+            line = "\t".join(cols)
+        elif i and len(cols) == 8 and cols[0] == "MG-014":
+            green = [
+                x for x in cols[2].split() if not x.startswith("evidence:loomcore/")
+            ]
+            cols[2] = " ".join(green)
+            line = "\t".join(cols)
+        out.append(line)
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    (root / GMUT).write_text(GMUT_REWOUND, encoding="utf-8")
+    _regen_manifest(root, "evidence/plan/m2-manifest.txt", "tools/m2plan_determinism.py")
+    _regen_manifest(root, "evidence/plan/m3-manifest.txt", "tools/m3plan_determinism.py")
+    run(root, ["tools/m3plan_falsify.py"])
+    run(root, ["tools/m3goals.py", str(root)])
+    return root
 
 
 def make_loomcore(root):
@@ -147,31 +236,31 @@ def regen(root, falsify=False, goals=False, corpus=False):
         run(root, ["tools/m3goals.py", str(root)])
     if falsify:
         run(root, ["tools/m3plan_falsify.py"])
-    _regen_manifest(root)
+    _regen_manifest(root, "evidence/plan/m3-manifest.txt", "tools/m3plan_determinism.py")
     return root
 
 
-def _regen_manifest(root):
-    """Regenerate the m3 manifest on a rehearsal root: the witness verifies
-    every pinned hash live, so the drill must rehearse the manifest
-    regeneration the real transition performs whenever a pinned file
-    changes (the determinism harness's office on the gated set)."""
+def _regen_manifest(root, manifest_rel, module_rel):
+    """Regenerate a manifest on a rehearsal root from its own generator
+    module: the witness verifies every pinned hash live, so the drill
+    must rehearse the manifest regeneration the real transition performs
+    whenever a pinned file changes (the determinism harness's office on
+    the gated set)."""
+    import hashlib
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
-        "m3det_%s" % abs(hash(str(root))), root / "tools/m3plan_determinism.py"
+        "det_%s" % abs(hash(str(root))), root / module_rel
     )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    import hashlib
-
     manifest = "".join(
         "%s  %s\n"
         % (hashlib.sha256((root / rel).read_bytes()).hexdigest(), rel)
         for rel in mod.MANIFEST_FILES
         if (root / rel).exists()
     )
-    (root / "evidence/plan/m3-manifest.txt").write_text(manifest, encoding="utf-8")
+    (root / manifest_rel).write_text(manifest, encoding="utf-8")
     return root
 
 
@@ -200,7 +289,7 @@ DRILLS = [
         "loomcore, protocol flip, falsifier, evidence regenerated",
         "accept",
         lambda r: regen(
-            add_goal_falsifier(flip_register(make_loomcore(r))),
+            add_goal_falsifier(flip_register(make_loomcore(rewind(r)))),
             falsify=True, goals=True, corpus=True,
         ),
     ),
@@ -209,7 +298,7 @@ DRILLS = [
         "the flip without its committed goal falsifier",
         "refuse",
         lambda r: regen(
-            flip_register(make_loomcore(r)), falsify=True, goals=True, corpus=True
+            flip_register(make_loomcore(rewind(r))), falsify=True, goals=True, corpus=True
         ),
     ),
     (
@@ -217,7 +306,7 @@ DRILLS = [
         "the flip leaving the goal-red locator in the red cell",
         "refuse",
         lambda r: regen(
-            add_goal_falsifier(flip_register(make_loomcore(r), keep_goal_red=True)),
+            add_goal_falsifier(flip_register(make_loomcore(rewind(r)), keep_goal_red=True)),
             falsify=True, goals=True, corpus=True,
         ),
     ),
@@ -226,7 +315,7 @@ DRILLS = [
         "a red row that already carries a goal falsifier",
         "refuse",
         lambda r: regen(
-            add_goal_falsifier(make_loomcore(r)), falsify=True, goals=True, corpus=True
+            add_goal_falsifier(make_loomcore(rewind(r))), falsify=True, goals=True, corpus=True
         ),
     ),
     (
@@ -234,7 +323,7 @@ DRILLS = [
         "a red row stripped of its goal-red locator",
         "refuse",
         lambda r: regen(
-            unflip_register(r, drop_goal_red=True), goals=True
+            unflip_register(rewind(r), drop_goal_red=True), goals=True
         ),
     ),
     (
@@ -243,7 +332,7 @@ DRILLS = [
         "refuse",
         lambda r: regen(
             add_goal_falsifier(
-                flip_register(make_loomcore(r), drop_goal_green=True)
+                flip_register(make_loomcore(rewind(r)), drop_goal_green=True)
             ),
             falsify=True, goals=True, corpus=True,
         ),
@@ -253,7 +342,7 @@ DRILLS = [
         "the flip with the goal evidence not regenerated",
         "refuse",
         lambda r: regen(
-            add_goal_falsifier(flip_register(make_loomcore(r))),
+            add_goal_falsifier(flip_register(make_loomcore(rewind(r)))),
             falsify=True, corpus=True,
         ),
     ),
@@ -262,7 +351,7 @@ DRILLS = [
         "the register flipped green with no loomcore to back it",
         "refuse",
         lambda r: regen(
-            add_goal_falsifier(flip_register(r)), falsify=True, goals=True
+            add_goal_falsifier(flip_register(rewind(r))), falsify=True, goals=True
         ),
     ),
     (
@@ -271,7 +360,7 @@ DRILLS = [
         "refuse",
         lambda r: tamper_goal_evidence(
             regen(
-                add_goal_falsifier(flip_register(make_loomcore(r))),
+                add_goal_falsifier(flip_register(make_loomcore(rewind(r)))),
                 falsify=True, goals=True, corpus=True,
             )
         ),

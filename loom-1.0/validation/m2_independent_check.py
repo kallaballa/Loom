@@ -319,8 +319,11 @@ def main():
     check("a fresh m2plan_falsify run is green (exit 0)", rc == 0)
     check("the committed m2-falsifiers.txt is reproduced byte-for-byte (read before the run)",
           committed_f == falsify_out)
-    check("the falsifier suite reports 7 mutations, all red",
-          "mutations=7 red_observed=7" in falsify_out)
+    green_rows = [g for g in goals if g and g[6] == "green"]
+    expected_summary = "summary: mutations=%d red_observed=%d not_observed=0" % (
+        6 + len(green_rows), 6 + len(green_rows))
+    check("the falsifier suite reports 6 rule mutations plus every green goal, all red",
+          expected_summary in falsify_out)
 
     committed_g = (EVIDENCE / "m2-goals.txt").read_text(encoding="utf-8")
     rc, goals_out = fresh(["tools/m2goals.py", str(ROOT)])
@@ -347,7 +350,7 @@ def main():
 
     # --- the manifests verify ---------------------------------------------
     for name, rel, count in (
-        ("m2", "evidence/plan/m2-manifest.txt", 28),
+        ("m2", "evidence/plan/m2-manifest.txt", 35),
         ("m1", "evidence/plan/m1-manifest.txt", 10),
         ("plan", "evidence/plan/manifest.txt", 11),
     ):

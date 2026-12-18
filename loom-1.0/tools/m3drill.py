@@ -58,13 +58,19 @@ def run(root, args):
 def copy_root(dst):
     if dst.exists():
         shutil.rmtree(dst)
-    shutil.copytree(PROJECT, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copytree(
+        PROJECT, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".lake")
+    )
     return dst
 
 
 def make_loomcore(root):
+    """Overlay the synthetic files on loomcore/: since M2 landed the
+    real loomcore/ is present in every rehearsal copy, so the drill
+    overwrites the files MG-012's predicate reads instead of creating
+    the directory from scratch."""
     lc = root / "loomcore"
-    lc.mkdir()
+    lc.mkdir(exist_ok=True)
     (lc / "Loom.lean").write_text(
         "def loom_seed : Nat := 0\n", encoding="utf-8"
     )

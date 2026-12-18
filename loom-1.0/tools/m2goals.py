@@ -65,7 +65,7 @@ def _dump(root, _memo={}):
         return _memo[key]
     try:
         p = subprocess.run(
-            ["lake", "env", "lean", "loomcore/Dump.lean"],
+            ["lake", "env", "lean", "Dump.lean"],
             cwd=str(_loomcore(root)), capture_output=True, text=True, timeout=LAKE_TIMEOUT,
         )
         ok = p.returncode == 0
@@ -172,18 +172,25 @@ def _pred_mg008(root):
     lines, detail = _dump_lines(root, "tier:")
     if lines is None:
         return False, detail
-    expected = []
+    sys.path.insert(0, str(TOOLS))
+    import m2model
+
+    model_lines = [
+        l
+        for l in m2model.render_dump(
+            m2model.load_model(_read(root, MODEL))
+        ).splitlines()
+        if l.startswith("tier:")
+    ]
     gates = None
     mono = True
-    for n in range(9):
-        strength = ("strong", "strong", "strong", "trusted-host", "strong", "checked", "checked", "trusted-host", "trusted-host")[n]
-        g = "-" if n == 0 else " ".join("g%d" % i for i in range(n))
-        expected.append("tier: T%d %s G0 %s" % (n, strength, g))
-        gset = set() if n == 0 else {"g%d" % i for i in range(n)}
+    for l in lines:
+        cells = l.split()
+        gset = set() if cells[4:] == ["-"] else set(cells[4:])
         if gates is not None and not gset >= gates:
             mono = False
         gates = gset
-    if lines != expected or not mono:
+    if lines != model_lines or not mono:
         return False, "the dump's tier grid does not match the model or is not monotone"
     return True, "nine rungs, G0 everywhere, monotone gate sets re-derived from the dump"
 
@@ -286,13 +293,13 @@ def _pred_mg014(root):
     checks.append(("1.0 falsifier 19/19", rc == 0 and "mutations=19 red_observed=19" in out))
     rc, out = _stack(root, ["tools/m1plan_falsify.py"])
     checks.append(("m1 falsifier 6/6", rc == 0 and "mutations=6 red_observed=6" in out))
-    for rel, count in (
-        ("evidence/plan/gate-determinism.txt", None),
-        ("evidence/plan/m1-gate-determinism.txt", None),
-        ("evidence/gate-determinism.txt", None),
+    for rel, marker in (
+        ("evidence/plan/gate-determinism.txt", "fail=0"),
+        ("evidence/plan/m1-gate-determinism.txt", "fail=0"),
+        ("evidence/gate-determinism.txt", "exit 0"),
     ):
         text = _read(root, rel)
-        checks.append(("%s fail=0" % rel, text is not None and "fail=0" in text))
+        checks.append(("%s green" % rel, text is not None and marker in text))
     for rel, count in (
         ("evidence/manifest.txt", 10),
         ("evidence/plan/manifest.txt", 11),

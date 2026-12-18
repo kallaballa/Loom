@@ -478,7 +478,7 @@ def main():
     # --- the manifests verify ---------------------------------------------
     for name, rel, count in (
         ("m3", "evidence/plan/m3-manifest.txt", 30),
-        ("m2", "evidence/plan/m2-manifest.txt", 28),
+        ("m2", "evidence/plan/m2-manifest.txt", 35),
         ("m1", "evidence/plan/m1-manifest.txt", 10),
         ("plan", "evidence/plan/manifest.txt", 11),
     ):

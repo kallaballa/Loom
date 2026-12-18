@@ -11,11 +11,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 M2PLAN, GOALS, MUT2, MODEL = "m2plan", "goals", "mut2", "model"
+LAKEFILE, LATTICE, DUMP, RED, LOOM, MANIFEST10 = (
+    "lakefile", "lattice", "dump", "red", "loom", "manifest10",
+)
 DOCS = {
     M2PLAN: "loom-1.1-M2-plan.md",
     GOALS: "evidence/plan/m2-microgoals.tsv",
     MUT2: "tools/m2plan_mutations.py",
     MODEL: "evidence/plan/m2-model.tsv",
+    LAKEFILE: "loomcore/lakefile.toml",
+    LATTICE: "loomcore/Lattice.lean",
+    DUMP: "loomcore/Dump.lean",
+    RED: "loomcore/Red.lean",
+    LOOM: "loomcore/Loom.lean",
+    MANIFEST10: "evidence/manifest.txt",
 }
 
 MUTATIONS = [
@@ -40,8 +49,8 @@ MUTATIONS = [
         "repoint MG-002's corpus red at the nonexistent obs-001-nonexistent.tsv",
         GOALS,
         lambda t: t.replace(
-            "corpus:evidence/plan/m2-corpus/obs-001-sixth-level.tsv goal-red:MG-002",
-            "corpus:evidence/plan/m2-corpus/obs-001-nonexistent.tsv goal-red:MG-002",
+            "corpus:evidence/plan/m2-corpus/obs-001-sixth-level.tsv",
+            "corpus:evidence/plan/m2-corpus/obs-001-nonexistent.tsv",
             1,
         ),
     ),
@@ -70,7 +79,7 @@ def build_mutated_root(dst: Path, doc: str, transform):
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(
-        ROOT, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+        ROOT, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".lake")
     )
     target = dst / DOCS[doc]
     target.write_text(transform(target.read_text(encoding="utf-8")), encoding="utf-8")

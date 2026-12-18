@@ -305,7 +305,7 @@ def _pred_mg012(root):
         ("evidence/manifest.txt", 10),
         ("evidence/plan/manifest.txt", 11),
         ("evidence/plan/m1-manifest.txt", 10),
-        ("evidence/plan/m2-manifest.txt", 28),
+        ("evidence/plan/m2-manifest.txt", 35),
         ("evidence/plan/m3-manifest.txt", 30),
         ("evidence/plan/m4-manifest.txt", 24),
     ):

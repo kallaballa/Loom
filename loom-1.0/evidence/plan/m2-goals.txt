@@ -1,18 +1,18 @@
 loom-m2goals: live observation of the fourteen micro-goal predicates
 
-MG-001 state=red RED-OBSERVED detail=loomcore/ is missing lean-toolchain, lakefile.toml, Loom.lean
-MG-002 state=red RED-OBSERVED detail=loomcore/Lattice.lean is absent
-MG-003 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
-MG-004 state=red RED-OBSERVED detail=theorem stage_uniformity is not stated in Lattice.lean
-MG-005 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
-MG-006 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
-MG-007 state=red RED-OBSERVED detail=theorem closure_by_construction is not stated in Lattice.lean
-MG-008 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
-MG-009 state=red RED-OBSERVED detail=loomcore/Vocabulary.lean is absent
-MG-010 state=red RED-OBSERVED detail=loomcore/ is absent (the pinned scaffold is not implemented)
+MG-001 state=green GREEN-OBSERVED detail=lake build green
+MG-002 state=green GREEN-OBSERVED detail=Stage and Level closed and dumped as the model records them
+MG-003 state=green GREEN-OBSERVED detail=the truth-table's ten cells match the model, each backed by a Decidable
+MG-004 state=green GREEN-OBSERVED detail=lake build green; the falsifier file builds against the theorem
+MG-005 state=green GREEN-OBSERVED detail=the refcount classes are closed and dumped as the model records them
+MG-006 state=green GREEN-OBSERVED detail=the four epochs are closed and dumped as the model records them
+MG-007 state=green GREEN-OBSERVED detail=lake build green; the level-A body-read falsifier is refuted
+MG-008 state=green GREEN-OBSERVED detail=nine rungs, G0 everywhere, monotone gate sets re-derived from the dump
+MG-009 state=green GREEN-OBSERVED detail=the six words are registered with their one-meaning bijection
+MG-010 state=green GREEN-OBSERVED detail=image is the emitted artifact at epoch binary; the process-cell reading is refused
 MG-011 state=green GREEN-OBSERVED detail=m2model green against the spec, all nine corpus inputs refused, deterministic
-MG-012 state=red RED-OBSERVED detail=loomcore/Red.lean is absent
-MG-013 state=red RED-OBSERVED detail=loomcore/ is absent (the axiom gate has no object)
-MG-014 state=red RED-OBSERVED detail=12 of the thirteen implementation goals are still red
+MG-012 state=green GREEN-OBSERVED detail=lake build green; all eight red cases are proved to decide false
+MG-013 state=green GREEN-OBSERVED detail=axiomlint green over loomcore and the committed fixture refused
+MG-014 state=green GREEN-OBSERVED detail=all thirteen goals green; the full stack green; the exit audit passes
 
-summary: goals=14 red=13 green=1 state_mismatches=0
+summary: goals=14 red=0 green=14 state_mismatches=0

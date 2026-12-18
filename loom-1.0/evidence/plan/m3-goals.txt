@@ -2,7 +2,7 @@ loom-m3goals: live observation of the sixteen micro-goal predicates
 
 MG-001 state=red RED-OBSERVED detail=loomcore/Syntax.lean is absent
 MG-002 state=red RED-OBSERVED detail=loomcore/Effects.lean is absent
-MG-003 state=red RED-OBSERVED detail=loomcore/ is absent (M2's pinned scaffold is not implemented)
+MG-003 state=red RED-OBSERVED detail=the DumpM3.lean round trip failed to run
 MG-004 state=red RED-OBSERVED detail=theorem stage0_closure is not stated in Statics.lean
 MG-005 state=red RED-OBSERVED detail=theorem typechecking_decidable is not stated in Statics.lean
 MG-006 state=red RED-OBSERVED detail=theorem downward_dependence is not stated in Statics.lean

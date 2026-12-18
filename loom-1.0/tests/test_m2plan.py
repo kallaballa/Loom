@@ -249,7 +249,7 @@ class M2RedArms(unittest.TestCase):
             path = root / "evidence/plan/m2-goals.txt"
             path.write_text(
                 path.read_text(encoding="utf-8").replace(
-                    "detail=loomcore/", "detail=loomcore_x/", 1
+                    "GREEN-OBSERVED", "TAMPERED", 1
                 ),
                 encoding="utf-8",
             )
@@ -270,11 +270,11 @@ class M2RedArms(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertTrue(self._refused("obs-057-unregistered-axiom.lean"))
 
-    def test_axiomlint_passes_vacuously_today(self):
+    def test_axiomlint_passes_over_loomcore(self):
         rc = subprocess.call(
             [sys.executable, str(ROOT / "tools/axiomlint.py")]
         )
-        self.assertEqual(rc, 0, "loomcore/ is absent; the gate must pass vacuously")
+        self.assertEqual(rc, 0, "the axiom gate must pass over the built loomcore/")
 
     def test_a_noop_goal_falsifier_refuses_the_suite(self):
         out, rc = run_suite(
@@ -303,26 +303,34 @@ class M2RedArms(unittest.TestCase):
             spec.loader.exec_module(mod)
             results = {g["id"]: g["verdict"] for g in mod.observe(root)}
             self.assertEqual(results[gid], "red", "the falsifier did not redden its goal")
-            others = {g: v for g, v in results.items() if g != gid}
-            self.assertFalse(
-                any(v == "green" and g == "MG-011" for g, v in results.items()),
-                "the falsified goal must be red",
-            )
+            others = {
+                g: v
+                for g, v in results.items()
+                # MG-014 is the exit audit: it aggregates every other goal,
+                # so any goal falsifier reddens it by construction. Its
+                # office is to redden when a goal reddens; it is not the
+                # falsifier's locality that it observes.
+                if g not in (gid, "MG-014")
+            }
             self.assertTrue(
-                all(v == "red" for g, v in others.items()),
-                "at delivery every other goal is red; the falsifier must not touch them",
+                all(v == "green" for g, v in others.items()),
+                "the goal falsifier must redden its goal and leave the others green",
             )
 
 
 class M2Pipeline(unittest.TestCase):
-    def test_falsifier_suite_exits_0_with_seven_red(self):
+    def test_falsifier_suite_exits_0_with_every_mutation_red(self):
         out = subprocess.run(
             [sys.executable, str(ROOT / "tools/m2plan_falsify.py")],
             capture_output=True,
             text=True,
         )
         self.assertEqual(out.returncode, 0)
-        self.assertIn("mutations=7 red_observed=7", out.stdout)
+        green = sum(1 for s in register_states().values() if s == "green")
+        expected = 6 + green
+        self.assertIn(
+            "mutations=%d red_observed=%d" % (expected, expected), out.stdout
+        )
 
     def test_determinism_harness_exits_0(self):
         out = subprocess.run(

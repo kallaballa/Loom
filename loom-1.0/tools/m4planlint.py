@@ -738,7 +738,7 @@ def rule_m4_witness(ctx):
     for rel, count in (
         ("evidence/plan/m1-manifest.txt", 10),
         ("evidence/plan/manifest.txt", 11),
-        ("evidence/plan/m2-manifest.txt", 28),
+        ("evidence/plan/m2-manifest.txt", 35),
         ("evidence/plan/m3-manifest.txt", 30),
     ):
         if not _hash_ok(ctx, rel, count):

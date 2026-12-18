@@ -6,6 +6,19 @@ rule=m2_ordering mutation="repoint MG-002's corpus red at the nonexistent obs-00
 rule=m2_scope mutation="corrupt MG-006's discharge to OBS-055, which is outside M2's nine" RED-OBSERVED verdict=FAIL
 rule=m2_witness mutation="flip MG-011's state to red while its live predicate is green" RED-OBSERVED verdict=FAIL
 rule=m2_mutations mutation="rename the committed m2_scope mutation so no mutation names it" RED-OBSERVED verdict=FAIL
-goal=MG-011 mutation="corrupt the committed model's truth cell E G1 to 'maybe'" RED-OBSERVED verdict=FAIL
+goal=MG-011 mutation="corrupt the committed model's vocab cluster count to 7 (a closure violation the canonical rendering does not print, so the falsifier reddens the mirror tier and nothing else)" RED-OBSERVED verdict=FAIL
+goal=MG-001 mutation="corrupt the pinned scaffold's lakefile so lake build cannot parse it" RED-OBSERVED verdict=FAIL
+goal=MG-002 mutation="rename Lattice.lean's levelOf so OBS-001's totality is no longer stated" RED-OBSERVED verdict=FAIL
+goal=MG-003 mutation="corrupt the dump's truth-cell rendering so the ten cells do not match the model" RED-OBSERVED verdict=FAIL
+goal=MG-004 mutation="rename theorem stage_uniformity so Theorem 1.1 is no longer stated" RED-OBSERVED verdict=FAIL
+goal=MG-005 mutation="corrupt the dump's refcount-class line so it does not match the model" RED-OBSERVED verdict=FAIL
+goal=MG-006 mutation="corrupt the dump's epoch line so the four epochs do not match the model" RED-OBSERVED verdict=FAIL
+goal=MG-007 mutation="rename theorem closure_by_construction so Theorem 1.2 is no longer stated" RED-OBSERVED verdict=FAIL
+goal=MG-008 mutation="corrupt the dump's tier lines so the nine rungs do not match the model" RED-OBSERVED verdict=FAIL
+goal=MG-009 mutation="corrupt the dump's atom-reflex line so the six words do not match the model" RED-OBSERVED verdict=FAIL
+goal=MG-010 mutation="corrupt the dump's image line so it no longer places image at binary" RED-OBSERVED verdict=FAIL
+goal=MG-012 mutation="drop the committed red case obs-003 from Red.lean" RED-OBSERVED verdict=FAIL
+goal=MG-013 mutation="add an unregistered axiom to loomcore/Loom.lean" RED-OBSERVED verdict=FAIL
+goal=MG-014 mutation="corrupt the 1.0 manifest the exit audit verifies so it cannot verify" RED-OBSERVED verdict=FAIL
 
-summary: mutations=7 red_observed=7 not_observed=0
+summary: mutations=20 red_observed=20 not_observed=0

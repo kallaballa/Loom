@@ -1,0 +1,30 @@
+loom-m8plan-determinism: the M8 plan gate set, deterministically reproduced
+
+m8planlint sha256: 86d39e42d8ec613ae24abcaafad61f0fc67513812008e2331c6b33172585b3ec
+m8plan_falsify sha256: 6ec7123737713a7a8968020f659d18fb634bc45c5a6892c0b0505726a1c534a1
+m8goals sha256: 657788bcdcdb6e767998658c0d3d612f3c474d39cd6fb05fa398a8886980b43b
+m8model corpus sha256: 8b2bf8135ac5b4b9fd1b1df55720033be0364a6da165ab7438e2a265265f174b
+m8model dump sha256: 73a3f2dc06a7aac4f6ba9129fa53ab2370fb21124c0f7121460727f01f7ce5dc
+m8drill sha256: acd167b117eb7450d2e24bbcc4f3fb21b62172a2f6eab799bcf00ff976980690
+
+OK   m8planlint runs 1..3 identical (cwd=project)
+OK   m8planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   m8planlint under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical to the ambient run
+OK   committed m8-gate-all.txt reproduced by a fresh run
+OK   m8plan_falsify runs 1..2 identical
+OK   committed m8-falsifiers.txt reproduced by a fresh run
+OK   m8goals runs 1..2 identical
+OK   committed m8-goals.txt reproduced by a fresh run
+OK   m8goals under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical to the ambient run
+OK   m8model corpus run 1..2 identical
+OK   committed m8-corpus.txt reproduced by a fresh run
+OK   m8model corpus run under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical
+OK   m8model dump run 1..2 identical
+OK   committed m8-dump.txt reproduced by a fresh run
+OK   m8model dump run under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical
+OK   m8drill runs 1..2 identical
+OK   committed m8-drill.txt reproduced by a fresh run
+OK   m8 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m8-manifest.txt, 22 files
+
+manifest: 22 files hash-pinned in evidence/plan/m8-manifest.txt
+summary: checks=18 pass=18 fail=0

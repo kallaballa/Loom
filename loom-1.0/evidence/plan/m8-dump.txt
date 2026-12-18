@@ -1,0 +1,6 @@
+slot: key signature two-fills one-key-defect resolution level-B binding level-E unfilled link-time-error-names-slot filler stage-0-only cache-key fill-change-own-key
+init: runs once-before-main emit refused epoch process failure aborts-names-initializer
+gates: closure g0-g7 count eight ninth none fields four-fields decidable named-refusal-check send-sync not-a-gate levels g0-A g1-E g2-A g3-B g4-A g5-C g6-C g7-E
+caps: bijection list-equals-cap-sections gate exactly-one two-totals two-rules-never-one count eight
+conversions: registry shell-paths-registered count nine limit registered-not-correct
+boundary: slot-fill-office gates-file-level-E init-office ledger-names-Init-lean bijections-owner M1-rows-stay

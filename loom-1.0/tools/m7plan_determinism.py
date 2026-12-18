@@ -10,6 +10,7 @@ pinned file drifted.
 Writes evidence/plan/m7-gate-determinism.txt. Exits 1 on any mismatch.
 """
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -51,9 +52,19 @@ def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def run(args, cwd):
+def run(args, cwd, seed=None):
+    """Run a command; with `seed`, run it under that fixed PYTHONHASHSEED.
+    F-M7-8's repair: the harness does not leave hash-order independence to
+    the ambient per-process seed — it pins two distinct seeds and demands
+    byte-identical output, so a set- or dict-order leak in any gate tool
+    reddens the harness deterministically instead of surfacing as flaky
+    runs on some machines and not others."""
+    env = None
+    if seed is not None:
+        env = dict(os.environ)
+        env["PYTHONHASHSEED"] = str(seed)
     p = subprocess.run(
-        [sys.executable] + args, cwd=cwd, capture_output=True, text=True
+        [sys.executable] + args, cwd=cwd, capture_output=True, text=True, env=env
     )
     if p.returncode not in (0, 1):
         raise SystemExit("command %r failed rc=%d: %s" % (args, p.returncode, p.stderr))
@@ -77,6 +88,16 @@ def main():
           in_project.replace(str(PROJECT), "") == from_root.replace(str(PROJECT), ""),
           "outputs differ only by the embedded root path")
 
+    # F-M7-8's repair: hash-seed independence is a refused-gate property,
+    # not ambient luck — the lint, the goal runner and the dump must print
+    # byte-identical output under two distinct pinned PYTHONHASHSEED
+    # values (any set- or dict-order dependence in a tool would diverge
+    # between the seeds and redden the harness on every run).
+    seed0 = run(lint_args, PROJECT, seed=0)
+    seed1 = run(lint_args, PROJECT, seed=1)
+    check("m7planlint under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical to the ambient run",
+          seed0 == in_project and seed1 == in_project and seed0 == seed1)
+
     committed = (EVIDENCE / "m7-gate-all.txt").read_text(encoding="utf-8")
     check("committed m7-gate-all.txt reproduced by a fresh run",
           committed == in_project)
@@ -94,6 +115,12 @@ def main():
     check("m7goals runs 1..2 identical", run(goals_args, PROJECT) == goals_out)
     check("committed m7-goals.txt reproduced by a fresh run",
           committed_g == goals_out)
+    # F-M7-8's arm over the goal runner: the seed runs come after the
+    # committed read, so the reproduction comparison above keeps reading
+    # bytes the fresh runs have not overwritten (the F-M4-3 discipline).
+    check("m7goals under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical to the ambient run",
+          run(goals_args, PROJECT, seed=0) == goals_out
+          and run(goals_args, PROJECT, seed=1) == goals_out)
 
     committed_c = (EVIDENCE / "m7-corpus.txt").read_text(encoding="utf-8")
     corpus_args = [str(TOOLS / "m7model.py"), "--corpus", "--root", str(PROJECT)]
@@ -101,6 +128,10 @@ def main():
     check("m7model corpus run 1..2 identical", run(corpus_args, PROJECT) == corpus_out)
     check("committed m7-corpus.txt reproduced by a fresh run",
           committed_c == corpus_out)
+    # F-M7-8's arm over the corpus run, after the committed read.
+    check("m7model corpus run under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical",
+          run(corpus_args, PROJECT, seed=0) == corpus_out
+          and run(corpus_args, PROJECT, seed=1) == corpus_out)
 
     committed_u = (EVIDENCE / "m7-dump.txt").read_text(encoding="utf-8")
     dump_args = [str(TOOLS / "m7model.py"), "--dump", "--root", str(PROJECT)]
@@ -108,6 +139,10 @@ def main():
     check("m7model dump run 1..2 identical", run(dump_args, PROJECT) == dump_out)
     check("committed m7-dump.txt reproduced by a fresh run",
           committed_u == dump_out)
+    # F-M7-8's arm over the dump run, after the committed read.
+    check("m7model dump run under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical",
+          run(dump_args, PROJECT, seed=0) == dump_out
+          and run(dump_args, PROJECT, seed=1) == dump_out)
 
     committed_d = (EVIDENCE / "m7-drill.txt").read_text(encoding="utf-8")
     drill_args = [str(TOOLS / "m7drill.py")]

@@ -203,12 +203,21 @@ def _d(rows):
 
 def closure_findings(rows):
     """The model's handler, region, Chew and row laws, re-derived
-    independently."""
+    independently and two-sided (F-M7-7): every committed cell must hold
+    its value, no cell may be missing, none may be duplicated, and none
+    may exist outside the committed set."""
     f = []
     d = _d(rows)
     for (kind, key), expected in EXPECTED_CELLS.items():
         if d.get(kind, {}).get(key) != expected:
             f.append("%s %s %r" % (kind, key, d.get(kind, {}).get(key)))
+    seen = set()
+    for kind, key, _value in rows:
+        if (kind, key) in seen:
+            f.append("duplicate %s %s" % (kind, key))
+        seen.add((kind, key))
+        if (kind, key) not in EXPECTED_CELLS:
+            f.append("unexpected %s %s" % (kind, key))
     return f
 
 
@@ -370,6 +379,47 @@ def main():
     check("every corpus refusal names its pinned law",
           dict(laws) == PINNED_LAWS and len(laws) == 6)
 
+    # --- F-M7-5's pin, re-derived -------------------------------------------
+    table_rows = {}
+    for line in m7plan.splitlines():
+        m2 = re.match(r"^\|\s*`(MG-\d{3})`\s*\|", line)
+        if not m2:
+            continue
+        cells = [c for c in line.split("|")[1:-1]]
+        if len(cells) >= 4:
+            table_rows[m2.group(1)] = set(
+                re.findall(r"OBS-\d{3}|exit:[a-z0-9-]+", cells[3].replace("`", ""))
+            )
+    register_discharges = {g[0]: set(g[3].split()) for g in goals}
+    check("the plan's 5-table rows and the register rows are the same set (F-M7-5's pin)",
+          set(table_rows) == set(register_discharges))
+    check("every 5-table discharge cell matches its register discharges (F-M7-5's pin, re-derived)",
+          all(table_rows.get(gid) == dis for gid, dis in register_discharges.items()))
+
+    # --- F-M7-6's shape demands, re-derived ---------------------------------
+    m6_goals = load_tsv("evidence/plan/m6-microgoals.tsv", 8)
+    m6_ids = [g[0] for g in m6_goals if g]
+    m6_pred_ids = set(re.findall(r'"(MG-\d{3})": _pred', read("tools/m6goals.py")))
+    check("M6's register ids are unique, MG-shaped and contiguous from MG-001 (F-M7-6, re-derived)",
+          m6_ids == ["MG-%03d" % n for n in range(1, len(m6_ids) + 1)])
+    check("M6's register ids are exactly the ids M6's goal runner declares (F-M7-6, re-derived)",
+          set(m6_ids) == m6_pred_ids)
+
+    # --- F-M7-8's seed independence, re-derived -----------------------------
+    import os
+
+    seed_outs = []
+    for seed in ("0", "1"):
+        env = dict(os.environ)
+        env["PYTHONHASHSEED"] = seed
+        pr = subprocess.run(
+            [sys.executable, str(ROOT / "tools/m7planlint.py")],
+            cwd=ROOT, capture_output=True, text=True, env=env,
+        )
+        seed_outs.append(pr.stdout)
+    check("a fresh m7planlint run is byte-identical under PYTHONHASHSEED=0 and =1 (F-M7-8, re-derived)",
+          seed_outs[0] == seed_outs[1] and "summary: rules=6 pass=6 fail=0" in seed_outs[0])
+
     # --- the mutation sets, re-derived -------------------------------------
     m7_mut_rules = re.findall(r'\(\s*\n\s*"(m7_[a-z_]+)"', read("tools/m7plan_mutations.py"))
     m7lint_rules = set(re.findall(r'"(m7_[a-z_]+)": rule_', read("tools/m7planlint.py")))
@@ -504,6 +554,8 @@ def main():
     rc, det_out = fresh(["tools/m7plan_determinism.py"])
     check("the m7 determinism harness is green (exit 0)", rc == 0)
     check("the m7 harness reports no failed check", " fail=0" in det_out)
+    check("the committed determinism record carries the pinned-seed checks (F-M7-8)",
+          "PYTHONHASHSEED=0" in det_out and "PYTHONHASHSEED=1" in det_out)
 
     # --- the manifests verify ---------------------------------------------
     for name, rel, count in (

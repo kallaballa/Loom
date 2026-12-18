@@ -263,6 +263,61 @@ birth:
   a presence check. A delivered M6's manifest is verified live, entry by
   entry, whatever its length — the F-M6-6 repair, likewise inherited.
 
+The second extension audit — run before this revision landed, probing the
+delivered gate set itself with adversarial corruptions — found four more
+weaknesses, all real, all repaired here, each repair carrying a committed
+red arm and a positive control:
+
+- **F-M7-5 (plan/register drift, real; repaired).** The plan's own §5
+  micro-goal table and the committed register could drift apart with the
+  gate green: `m7_anchors` resolved MG ids, but nothing compared the
+  commitments the document states with the commitments the register
+  records — a discharge edited on either side passed unnoticed. **Repair:**
+  `m7_scope` now pins the §5 table to the register, row for row and
+  cell for cell — the commitments the document states must be the
+  commitments the register records, which is scope's own office; the
+  probe that edited MG-002's discharge cell in the document reddens
+  exactly `m7_scope`, and so does the probe that edits it in the
+  register. **Arms:** both drift probes, and the independent
+  check re-derives the pin from its own parser.
+- **F-M7-6 (stub predecessor shape, real; repaired).** The exit audit's
+  M6 gate (F-M7-4) accepted any well-formed all-green register — a
+  fabricated one-row register with a non-MG id passed it, and a stub
+  runner declaring no predicates at all passed it, so the total
+  dependency order was still enforced by a shape check weaker than the
+  one it claimed. **Repair:** the gate demands M6's register ids are
+  unique, MG-shaped, contiguous from `MG-001`, and *exactly the ids M6's
+  own goal runner declares* (`m6goals.PREDICATES`) — a runner that
+  declares no predicates, or a register that names goals the runner
+  cannot observe, refuses the gate. **Arms:** the fabricated one-row
+  register, the predicate-less runner, the register/runner disagreement,
+  and a positive control (a well-formed stub whose PREDICATES match its
+  register passes), so the refusals are not vacuous.
+- **F-M7-7 (one-sided model closure, real; repaired).** The mirror's
+  closure checked that every committed cell held its expected value, but
+  never refused a cell *outside* the committed set — a model with an
+  extra, unpinned row passed green, and because `render_dump` covers the
+  pinned kinds only, the extra row also fell outside the `DumpM7.lean`
+  round trip. **Repair:** the closure is two-sided — an unexpected or
+  duplicated `(kind, key)` row reddens the mirror; the probe that added
+  an `evil law` row to the committed model was accepted before the repair
+  and is refused after it. **Arms:** the extra-row and duplicate-row
+  probes, and the independent check re-derives the two-sided closure
+  from its own cell set.
+- **F-M7-8 (hash-seed luck, real; repaired).** The determinism harness
+  ran every command in a fresh process and compared bytes, but the
+  processes inherited ambient per-run `PYTHONHASHSEED` values —
+  hash-order independence was an observation, not a refused-gate
+  property, and a set- or dict-order leak in a tool would have surfaced
+  as flaky runs on some machines and not others, never as a red gate.
+  **Repair:** the harness now pins two distinct `PYTHONHASHSEED` values
+  (`0` and `1`) and demands the lint, the goal runner, the corpus run and
+  the dump print byte-identical output under both and under the ambient
+  seed, with the seed runs placed after every committed-evidence read so
+  the F-M4-3 non-vacuity discipline holds. **Arms:** the harness's own
+  committed checks, a test-suite re-derivation under both seeds, and the
+  independent check's from-scratch run of the same comparison.
+
 No divergence arises between the ledger and the 1.1 plan's milestone table
 for M7 (the six rows agree exactly, in three artifacts), and `m7_anchors`
 pins the agreement symmetrically, where M3's F-M3-2 pinned a divergence.
@@ -308,10 +363,10 @@ committed mutation that reddens exactly its own rule
 
 | Rule | Checks |
 |---|---|
-| `m7_anchors` | every `OBS-nnn`, `D-n` and `MG-nnn` this document cites resolves (ledger, decision log, register), every exit clause it cites is one of the three; the six discharged OBS ids and the three exit clauses are each named here; every corpus law of the mirror's expectation map is named here (the law pin, F-M6-5 inherited); the ledger's M7 rows and the milestone table's M7 cell agree exactly, and the agreement is pinned (a silent change on either side reddens) |
+| `m7_anchors` | every `OBS-nnn`, `D-n` and `MG-nnn` this document cites resolves (ledger, decision log, register), every exit clause it cites is one of the three; the six discharged OBS ids and the three exit clauses are each named here; every corpus law of the mirror's expectation map is named here (the law pin, F-M6-5 inherited); the ledger's M7 rows and the milestone table's M7 cell agree exactly, and the agreement is pinned (a silent change on either side reddens); the §5 table's discharge cells are pinned to the register, row for row (F-M7-5) |
 | `m7_goals` | the register is well-formed: unique contiguous `MG-001…`, eight columns, locator cells match the closed vocabularies, `state` is `red` or `green`, every `test` and `artifact` file resolves |
 | `m7_ordering` | every locator resolves, state-blind: corpus reds to committed inputs *and* their `REFUSED` lines in the committed corpus evidence; `mutation-m7` reds to committed mutations *and* their `RED-OBSERVED` lines; `mutation-goal` reds to committed goal falsifiers *and* their red observations; `goal-red`/`goal-green` to predicates in `m7goals.py` *and* their observation lines in `evidence/plan/m7-goals.txt`; every goal carries at least one red and one green |
-| `m7_scope` | discharges are closed-world: every token is one of M7's six OBS ids or three exit clauses; every one of the nine is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m7-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7) |
+| `m7_scope` | discharges are closed-world: every token is one of M7's six OBS ids or three exit clauses; every one of the nine is discharged; every goal discharges at least one commitment; every file pinned by `evidence/plan/m7-manifest.txt` is reached by some goal's locators, except the plan's own gate-set files, which are pinned but self-gated (validator-last, §7); the plan's own §5 table is pinned to the register, discharge cell for discharge cell, so the commitments the document states and the commitments the register records cannot drift apart (F-M7-5) |
 | `m7_witness` | the live audit: **every committed-evidence read is hoisted above the first fresh run (the F-M4-3 discipline this set inherits from birth), so no reproduction comparison can be vacuous in any register state** — a fresh `m7goals.py` run reproduces `evidence/plan/m7-goals.txt` byte-for-byte and every row's `state` matches its live predicate in both directions; the register shape obeys §2's protocol (a red row carries `goal-red:`, a green row carries `goal-green:` and no `goal-red:`); a green goal carries exactly one committed goal falsifier and a red goal none; the committed falsifier record is red-observed for exactly six rule mutations plus every green goal, and every red observation is *surgical* — `locality=EXACT`, the named rule and no other, the falsified goal and no other green goal; a fresh corpus run reproduces `evidence/plan/m7-corpus.txt` with every input `REFUSED` under its pinned law; a fresh `m7model --dump` run reproduces the committed rendering `evidence/plan/m7-dump.txt` byte-for-byte; `m7model` verifies the model against the spec, the F-M7-1/F-M7-2/F-M7-3 pins and the ledger's M7 artifact rows; every file pinned by `evidence/plan/m7-manifest.txt` verifies live, sha256; the committed drill record holds the ten named scenarios in their expected shape and `drills=10 pass=10 fail=0`; and the M1 through M6 plans' committed evidence still holds (manifests verifying, determinism records at `fail=0`, the M2 through M6 falsifier, corpus and drill records reproduced) |
 | `m7_mutations` | `tools/m7plan_mutations.py` carries exactly one committed mutation per rule of this gate set, and the falsifier suite observes each red *and* its locality: a mutation that reddens other rules besides its own is a weak falsifier, and the committed evidence says so |
 
@@ -321,9 +376,14 @@ into `evidence/plan/m7-drill.txt`, rehearsing the manifest regeneration the
 live hash check demands whenever a pinned file changes); the determinism
 harness `tools/m7plan_determinism.py` (three lint runs, two working
 directories, the falsifier suite, the goal runner, the corpus run, the dump
-run and the drill each run twice and byte-identical, committed evidence
-compared to fresh runs that have not yet overwritten it, manifest regenerated
-and verified, into `evidence/plan/m7-gate-determinism.txt`); the green run
+run and the drill each run twice and byte-identical; the lint, the goal
+runner, the corpus run and the dump additionally run under two pinned
+`PYTHONHASHSEED` values and must print byte-identical output, so
+hash-order independence is a refused-gate property and not ambient luck,
+the seed runs placed after every committed-evidence read — F-M7-8;
+committed evidence compared to fresh runs that have not yet overwritten
+it, manifest regenerated and verified, into
+`evidence/plan/m7-gate-determinism.txt`); the green run
 committed in `evidence/plan/m7-gate-all.txt`; the canonical rendering of the
 model committed in `evidence/plan/m7-dump.txt` (the `DumpM7.lean` round-trip
 target); the pinned files hashed in `evidence/plan/m7-manifest.txt` —
@@ -383,12 +443,18 @@ refused until its predicate passes.
   predecessor's register, extended here to M6 as F-M7-4), the F-M6-5 repair
   (the law vocabulary pinned to this document's own words) and the F-M6-6
   repair (entry-by-entry manifest verification) are built into this set from
-  birth, each with its committed red arm. The extension audit this delivery
-  added probed the closed surface for attribution splits, co-tenancies and
-  superseded wordings before extending it and found three real facts
-  (F-M7-1, F-M7-2, F-M7-3), all recorded with pins in §4, repairs declined
-  with reasons, each pin carrying its committed red arm and re-derived from
-  scratch by the independent check.
+  birth, each with its committed red arm. The first extension audit probed
+  the closed surface for attribution splits, co-tenancies and superseded
+  wordings before extending it and found three real facts (F-M7-1, F-M7-2,
+  F-M7-3), all recorded with pins in §4, repairs declined with reasons,
+  each pin carrying its committed red arm and re-derived from scratch by
+  the independent check. The second extension audit probed the delivered
+  gate set itself with adversarial corruptions and found four real
+  weaknesses (F-M7-5, F-M7-6, F-M7-7, F-M7-8), all repaired in place in
+  §4, each with its committed red arm and positive control, and each
+  re-derived from scratch by the independent check — a repair that cannot
+  be observed red on the corruption that exposed it is not accepted, the
+  same law D-51 fixes for disciplines.
 - **CI is not a gate of this set.** No claim in this document or its evidence
   depends on a continuous-integration service; the validation surface is the
   committed tools, harnesses and independent check, all of which run
@@ -443,8 +509,12 @@ its red arms and positive control; and the whole is held to
 red-before-green, mutation locality, byte-identical determinism, a
 hash-pinned manifest and a from-scratch independent re-check whose
 committed-evidence comparisons are proven non-vacuous by design, inheriting
-the F-M4-3, F-M4-4, F-M6-5 and F-M6-6 repairs with their committed red arms.
-The plan is delivered red, by construction: its success condition is that
+the F-M4-3, F-M4-4, F-M6-5 and F-M6-6 repairs with their committed red arms,
+and hardened by the second extension audit's four repairs — the §5-table
+discharge pin (F-M7-5), the predecessor's shape-and-predicate-set demand
+(F-M7-6), the two-sided model closure (F-M7-7) and the pinned hash-seed
+independence (F-M7-8) — each observed red on its own corruption before it
+is trusted green. The plan is delivered red, by construction: its success condition is that
 implementing M7 turns it green, goal by goal, falsifier by falsifier, until
 the exit audit runs and the ledger's six rows stand at their levels — and
 the operational semantics the 1.1 plan promises become the machine-checked

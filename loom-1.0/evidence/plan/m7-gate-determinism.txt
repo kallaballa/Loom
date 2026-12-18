@@ -9,18 +9,22 @@ m7drill sha256: ca0adb7c3b126accf97b5f66acfa0addd771d4c3b970f5b53506246c6faebe1e
 
 OK   m7planlint runs 1..3 identical (cwd=project)
 OK   m7planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   m7planlint under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical to the ambient run
 OK   committed m7-gate-all.txt reproduced by a fresh run
 OK   m7plan_falsify runs 1..2 identical
 OK   committed m7-falsifiers.txt reproduced by a fresh run
 OK   m7goals runs 1..2 identical
 OK   committed m7-goals.txt reproduced by a fresh run
+OK   m7goals under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical to the ambient run
 OK   m7model corpus run 1..2 identical
 OK   committed m7-corpus.txt reproduced by a fresh run
+OK   m7model corpus run under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical
 OK   m7model dump run 1..2 identical
 OK   committed m7-dump.txt reproduced by a fresh run
+OK   m7model dump run under PYTHONHASHSEED=0 and PYTHONHASHSEED=1 byte-identical
 OK   m7drill runs 1..2 identical
 OK   committed m7-drill.txt reproduced by a fresh run
 OK   m7 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m7-manifest.txt, 25 files
 
 manifest: 25 files hash-pinned in evidence/plan/m7-manifest.txt
-summary: checks=14 pass=14 fail=0
+summary: checks=18 pass=18 fail=0

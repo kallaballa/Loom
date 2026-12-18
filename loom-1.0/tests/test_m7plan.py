@@ -526,20 +526,39 @@ class M7RedArms(unittest.TestCase):
 
 
 class M7HardeningArms(unittest.TestCase):
-    """The hardening arms: the F-M7-4 exit gate (the F-M6-3 repair,
-    inherited and extended to M6) is observed red on a corruption and green
-    on a positive control, so the check cannot rot into a refusal that
-    proves nothing; the F-M6-6 manifest repair carries its own arm."""
+    """The hardening arms: the F-M7-4/F-M7-6 exit gate is observed red on
+    each corruption and green on a positive control, so the check cannot
+    rot into a refusal that proves nothing; the F-M6-6 manifest repair
+    carries its own arm."""
 
-    STUB_M6 = (
+    STUB_PLAIN = (
         "def observe(root=None, upto=12):\n"
-        "    return [{\"id\": \"MG6-%03d\" % n, \"verdict\": \"green\", \"detail\": \"stub\"}\n"
-        "            for n in range(1, 13)]\n"
+        "    return [{\"id\": \"MG-%03d\" % n, \"verdict\": \"green\", \"detail\": \"stub\"}\n"
+        "            for n in range(1, 3)]\n"
+    )
+    STUB_WITH_PREDICATES = (
+        "PREDICATES = {\n"
+        "    \"MG-001\": lambda root: (True, \"stub\"),\n"
+        "    \"MG-002\": lambda root: (True, \"stub\"),\n"
+        "}\n"
+        "\n"
+        "def observe(root=None, upto=12):\n"
+        "    return [{\"id\": gid, \"verdict\": \"green\", \"detail\": \"stub\"} for gid in PREDICATES]\n"
+    )
+    STUB_WITH_PREDICATES_THREE = (
+        "PREDICATES = {\n"
+        "    \"MG-001\": lambda root: (True, \"stub\"),\n"
+        "    \"MG-002\": lambda root: (True, \"stub\"),\n"
+        "    \"MG-003\": lambda root: (True, \"stub\"),\n"
+        "}\n"
+        "\n"
+        "def observe(root=None, upto=12):\n"
+        "    return [{\"id\": gid, \"verdict\": \"green\", \"detail\": \"stub\"} for gid in PREDICATES]\n"
     )
 
-    def _root_with_stub(self, td, register=None, m6_manifest=None):
-        root = build_mutated_root(Path(td) / "h", "goals", lambda t: t)
-        (root / "tools/m6goals.py").write_text(self.STUB_M6, encoding="utf-8")
+    def _root_with_stub(self, td, stub, register=None, m6_manifest=None, tag="h"):
+        root = build_mutated_root(Path(td) / tag, "goals", lambda t: t)
+        (root / "tools/m6goals.py").write_text(stub, encoding="utf-8")
         if register is not None:
             (root / "evidence/plan/m6-microgoals.tsv").write_text(register, encoding="utf-8")
         if m6_manifest is not None:
@@ -555,33 +574,76 @@ class M7HardeningArms(unittest.TestCase):
         """F-M7-4's red arm: the exit audit's M6 gate demands the committed
         register, not merely a runner that observes green."""
         with tempfile.TemporaryDirectory() as td:
-            _root, mod = self._root_with_stub(td)
+            _root, mod = self._root_with_stub(td, self.STUB_WITH_PREDICATES)
             ok, detail = mod._m6_register_all_green(_root)
             self.assertFalse(ok)
             self.assertIn("register", detail)
 
     def test_a_stub_m6_runner_with_a_red_register_row_does_not_satisfy_the_exit_gate(self):
+        register = (
+            "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+            "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tred\tn\n"
+            "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-038\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+        )
         with tempfile.TemporaryDirectory() as td:
-            register = (
-                "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
-                "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tred\tn\n"
-                "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-038\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
-            )
-            _root, mod = self._root_with_stub(td, register=register)
+            _root, mod = self._root_with_stub(td, self.STUB_WITH_PREDICATES, register=register)
             ok, detail = mod._m6_register_all_green(_root)
             self.assertFalse(ok)
             self.assertIn("non-green", detail)
 
-    def test_a_stub_m6_runner_with_an_all_green_register_passes_the_exit_gate(self):
-        """F-M7-4's positive control: a well-formed all-green register
-        passes the gate, so the refusal above is not vacuous."""
+    def test_a_fabricated_one_row_register_does_not_satisfy_the_exit_gate(self):
+        """F-M7-6's first red arm: a fabricated register with a non-MG id
+        refuses the gate, where the pre-repair check passed it green."""
+        register = (
+            "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+            "XX-001\tgoal-red:XX-001\tgoal-green:XX-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+        )
         with tempfile.TemporaryDirectory() as td:
-            register = (
-                "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
-                "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
-                "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-038\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
-            )
-            _root, mod = self._root_with_stub(td, register=register)
+            _root, mod = self._root_with_stub(td, self.STUB_WITH_PREDICATES, register=register)
+            ok, detail = mod._m6_register_all_green(_root)
+            self.assertFalse(ok)
+            self.assertIn("not MG-nnn", detail)
+
+    def test_a_stub_runner_with_no_predicates_does_not_satisfy_the_exit_gate(self):
+        """F-M7-6's second red arm: a runner that declares no PREDICATES
+        cannot carry M6's exit, however green its register looks."""
+        register = (
+            "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+            "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+            "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-038\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            _root, mod = self._root_with_stub(td, self.STUB_PLAIN, register=register)
+            ok, detail = mod._m6_register_all_green(_root)
+            self.assertFalse(ok)
+            self.assertIn("no PREDICATES", detail)
+
+    def test_a_register_disagreeing_with_the_runners_predicates_does_not_satisfy_the_exit_gate(self):
+        """F-M7-6's third red arm: the register's ids must be exactly the
+        ids M6's own runner declares — a register that names fewer (or
+        other) goals refuses the gate."""
+        register = (
+            "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+            "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+            "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-038\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            _root, mod = self._root_with_stub(td, self.STUB_WITH_PREDICATES_THREE, register=register)
+            ok, detail = mod._m6_register_all_green(_root)
+            self.assertFalse(ok)
+            self.assertIn("predicate-set", detail)
+
+    def test_a_well_formed_stub_satisfies_the_exit_gate(self):
+        """F-M7-6's positive control: a runner whose PREDICATES match a
+        well-formed all-green register passes the gate, so the refusals
+        above are not vacuous."""
+        register = (
+            "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+            "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+            "MG-002\tgoal-red:MG-002\tgoal-green:MG-002\tOBS-038\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            _root, mod = self._root_with_stub(td, self.STUB_WITH_PREDICATES, register=register, tag="h2")
             ok, _detail = mod._m6_register_all_green(_root)
             self.assertTrue(ok)
 
@@ -590,21 +652,114 @@ class M7HardeningArms(unittest.TestCase):
         entry-by-entry — a tampered entry refuses the exit audit."""
         import hashlib
 
+        register = (
+            "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
+            "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
+        )
+        tampered = "%s  loomcore/IntLaw.lean\n" % ("0" * 64)
         with tempfile.TemporaryDirectory() as td:
-            register = (
-                "id\tred\tgreen\tdischarges\ttest\tartifact\tstate\tnote\n"
-                "MG-001\tgoal-red:MG-001\tgoal-green:MG-001\tOBS-037\ttests/x.py::A::b\tloomcore/IntLaw.lean\tgreen\tn\n"
-            )
-            tampered = "%s  loomcore/IntLaw.lean\n" % ("0" * 64)
-            _root, mod = self._root_with_stub(td, register=register, m6_manifest=tampered)
+            _root, mod = self._root_with_stub(td, self.STUB_WITH_PREDICATES, register=register, m6_manifest=tampered)
             self.assertFalse(mod._manifest_entries_verify(_root, "evidence/plan/m6-manifest.txt"))
-            _root2, mod2 = self._root_with_stub(Path(td) / "h2", register=register)
+            _root2, mod2 = self._root_with_stub(td, self.STUB_WITH_PREDICATES, register=register, tag="h3")
             (_root2 / "loomcore").mkdir(parents=True, exist_ok=True)
             artifact = _root2 / "loomcore/IntLaw.lean"
             artifact.write_bytes(b"def loomIntLaw : Nat := 0\n")
             valid = "%s  loomcore/IntLaw.lean\n" % hashlib.sha256(artifact.read_bytes()).hexdigest()
             (_root2 / "evidence/plan/m6-manifest.txt").write_text(valid, encoding="utf-8")
             self.assertTrue(mod2._manifest_entries_verify(_root2, "evidence/plan/m6-manifest.txt"))
+
+
+class M7ExtensionAudit(unittest.TestCase):
+    """The second extension audit's committed arms (F-M7-5, F-M7-7,
+    F-M7-8): each hardening repair is observed red on the corruption that
+    exposed it, so the checks cannot rot into refusals that prove nothing."""
+
+    def test_a_drifted_plan_table_discharge_reddens_exactly_the_anchors(self):
+        """F-M7-5's red arm: a discharge edited in the plan's own micro-goal
+        table while the register keeps the truth reddens m7_scope
+        surgically (the manifest is regenerated, so no hash-check spread
+        can mask the locality)."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(
+                Path(td) / "m",
+                "m7plan",
+                lambda t: t.replace("| `OBS-034`, `exit:handlerlaws` |", "| `OBS-034` |", 1),
+            )
+            failed = _foreign_lint_verdicts(root, None)
+            reds = sorted(r["rule"] for r in failed if r["verdict"] == "fail")
+            self.assertEqual(reds, ["m7_scope"], "the drifted table reddened %s, not exactly m7_scope" % reds)
+
+    def test_a_drifted_register_discharge_reddens_exactly_the_anchors(self):
+        """F-M7-5's red arm, the other side: a discharge edited in the
+        register while the plan table keeps the truth reddens m7_scope
+        surgically."""
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(
+                Path(td) / "m",
+                "goals",
+                lambda t: t.replace("OBS-034 exit:handlerlaws\ttests", "OBS-034\ttests", 1),
+            )
+            failed = _foreign_lint_verdicts(root, None)
+            reds = sorted(r["rule"] for r in failed if r["verdict"] == "fail")
+            reds = [r for r in reds if r != "m7_witness"]
+            self.assertEqual(reds, ["m7_scope"], "the drifted register reddened %s, not exactly m7_scope" % reds)
+
+    def test_an_extra_model_row_is_refused_by_the_mirror(self):
+        """F-M7-7's red arm: a model with an extra, unpinned row reddens
+        the mirror's gate, where the pre-repair closure accepted it."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "m", "model", lambda t: t + "evil\tlaw\tnone\n")
+            spec = importlib.util.spec_from_file_location("m7model_extra", root / "tools/m7model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("F-M7-7" in x for x in findings),
+                "the extra model row did not redden the mirror's closure",
+            )
+
+    def test_a_duplicate_model_row_is_refused_by_the_mirror(self):
+        """F-M7-7's second red arm: a duplicated committed cell is refused,
+        so the model is closed at exactly one row per cell."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(
+                Path(td) / "m", "model", lambda t: t + "fail\tresume\tno\n"
+            )
+            spec = importlib.util.spec_from_file_location("m7model_dup", root / "tools/m7model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("duplicate cell" in x for x in findings),
+                "the duplicated model row did not redden the mirror's closure",
+            )
+
+    def test_the_lint_output_is_identical_under_pinned_hash_seeds(self):
+        """F-M7-8's green arm, re-derived here: the gate output is
+        byte-identical under two distinct pinned PYTHONHASHSEED values, so
+        hash-order independence is a property of the tools, not of the
+        machine that happened to run them (the determinism harness pins
+        the same comparison on every run)."""
+        import os
+
+        envs = []
+        for seed in ("0", "1"):
+            env = dict(os.environ)
+            env["PYTHONHASHSEED"] = seed
+            envs.append(env)
+        outs = [
+            subprocess.run(
+                [sys.executable, str(ROOT / "tools/m7planlint.py")],
+                capture_output=True, text=True, env=env,
+            ).stdout
+            for env in envs
+        ]
+        self.assertEqual(outs[0], outs[1])
+        self.assertIn("summary: rules=6 pass=6 fail=0", outs[0])
 
 
 class M7Pipeline(unittest.TestCase):

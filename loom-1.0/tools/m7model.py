@@ -72,7 +72,16 @@ def _dict(rows, kind):
 
 
 def check_model(rows):
-    """Internal closure of the model. Empty list means the model is closed."""
+    """Internal closure of the model. Empty list means the model is closed.
+
+    The closure is two-sided (F-M7-7's repair): every committed cell must
+    hold its expected value, and *no other cell may exist* — an unexpected
+    or duplicate (kind, key) row is refused, so the model is closed at
+    exactly the cells this checker pins and a silently added row reddens
+    the mirror instead of passing unrendered (render_dump covers the
+    pinned kinds only, so an unpinned row would also fall outside the
+    DumpM7.lean round trip).
+    """
     f = []
 
     def cell(kind, key, expected, detail):
@@ -80,6 +89,12 @@ def check_model(rows):
         if v != expected:
             f.append("%s: %s is %r, expected %r (%s)" % (kind, key, v, expected, detail))
         return v
+
+    seen = {}
+    for kind, key, _value in rows:
+        if (kind, key) in seen:
+            f.append("model: duplicate cell (%s, %s) appears twice" % (kind, key))
+        seen[(kind, key)] = True
 
     cell("handler", "construct", "one",
          "one handler construct absorbs exceptions, async, cancellation, generators and iteration (6.10, D-9)")
@@ -149,7 +164,53 @@ def check_model(rows):
          "the effect vocabulary is closed at nine, so M3's soundness theorems extend to the full effect set over exactly nine effects (6.10, D-47)")
     cell("boundary", "region-model", "6.3-limited-allowed-recorded",
          "a 6.3-limited region model is acceptable if the ledger row records the limitation (the 1.1 plan's risk table)")
+    expected_keys = set(EXPECTED_CELLS)
+    for kind, key in sorted(seen):
+        if (kind, key) not in expected_keys:
+            f.append(
+                "model: unexpected cell (%s, %s) — the model is closed at the committed cells "
+                "and an unpinned row also falls outside the DumpM7.lean round trip (F-M7-7)"
+                % (kind, key)
+            )
     return f
+
+
+EXPECTED_CELLS = {
+    ("handler", "construct"): "one",
+    ("handler", "shape"): "record-of-continuations",
+    ("fail", "propagation"): "up-the-row",
+    ("fail", "catch"): "handler-catches",
+    ("fail", "resume"): "yes",
+    ("yield", "handler"): "for",
+    ("yield", "direction"): "to-enclosing-handler",
+    ("region", "extent"): "lexical",
+    ("region", "death"): "one-call-at-scope-exit",
+    ("region", "alias-law"): "suspended-inside",
+    ("region", "contents"): "cyclic-shared-structure",
+    ("region", "escape"): "checked",
+    ("region", "safety"): "not-borrow-checking",
+    ("view", "kind"): "borrow",
+    ("view", "modes"): "own-share-mut",
+    ("holder", "writable"): "one-at-a-time",
+    ("holder", "proof"): "mut-is-uniqueness",
+    ("chew", "protocol"): "Chew",
+    ("chew", "unit"): "chi",
+    ("chew", "destination"): "named-target",
+    ("chew", "edition"): "part-of-protocol",
+    ("chew", "abi"): "open-extension",
+    ("chew", "ordering"): "resolved-or-refused",
+    ("chew", "debugger"): "rung-agnostic",
+    ("row", "order"): "source-order",
+    ("row", "canonicalise"): "none",
+    ("row", "polymorphism"): "passthrough",
+    ("row", "unification"): "none",
+    ("row", "purity"): "checked-absence",
+    ("progress", "g0"): "no-stuck-states",
+    ("progress", "g1"): "modulo-handler-dispatch",
+    ("progress", "stage"): "per-stage",
+    ("boundary", "effects"): "nine",
+    ("boundary", "region-model"): "6.3-limited-allowed-recorded",
+}
 
 
 def _section(text, number):

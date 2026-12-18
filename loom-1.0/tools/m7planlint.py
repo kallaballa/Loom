@@ -28,8 +28,10 @@ Rules (alphabetical):
                  red and one green.
   m7_scope       discharges are closed-world (M7's six OBS ids and three
                  exit clauses), every commitment is discharged, every goal
-                 discharges one, and every pinned file that is not the
-                 validator's own is reached by some goal's locators.
+                 discharges one, every pinned file that is not the
+                 validator's own is reached by some goal's locators, and
+                 the plan's own 5-table is pinned to the register, row
+                 for row and cell for cell (F-M7-5's discharge pin).
   m7_witness     the live audit: a fresh m7goals run reproduces the
                  committed goal evidence and every state matches its live
                  predicate in both directions; the register obeys the
@@ -381,6 +383,24 @@ def rule_m7_anchors(ctx):
     )
 
 
+def _plan_mg_table_discharges(doc):
+    """The discharge sets of the plan's own micro-goal table (5), one per
+    MG row: the commitments the document states must be the commitments
+    the register records (F-M7-5's pin)."""
+    rows = {}
+    for line in doc.splitlines():
+        m = re.match(r"^\|\s*`(MG-\d{3})`\s*\|", line)
+        if not m:
+            continue
+        gid = m.group(1)
+        cells = [c for c in line.split("|")[1:-1]]
+        if len(cells) < 4:
+            continue
+        toks = set(re.findall(r"OBS-\d{3}|exit:[a-z0-9-]+", cells[3].replace("`", "")))
+        rows[gid] = toks
+    return rows
+
+
 def rule_m7_goals(ctx):
     f = []
     if ctx.goals_text is None:
@@ -583,6 +603,34 @@ def rule_m7_scope(ctx):
     for tok in sorted(allowed):
         if tok not in discharged:
             f.append(Finding(GOALS, "commitment %s is discharged by no micro-goal" % tok))
+    # F-M7-5's repair: the plan's own 5-table is pinned to the register,
+    # cell for cell — a discharge edited in the document (or in the
+    # register) while the other stays put reddens this rule surgically;
+    # before the pin, the table and the register could drift apart with
+    # the gate green, because nothing compared the commitments the
+    # document states with the commitments the register records.
+    if ctx.m7plan is None:
+        f.append(Finding(M7PLAN, "the M7 plan document is missing (the 5-table discharge pin has no object)"))
+    else:
+        table_rows = _plan_mg_table_discharges(ctx.m7plan)
+        register_discharges = {
+            cols[0]: set(cols[3].split())
+            for _lineno, cols in ctx.rows
+            if len(cols) == 8 and MG_RE.match(cols[0])
+        }
+        for gid in sorted(set(table_rows) - set(register_discharges)):
+            f.append(Finding(M7PLAN, "the 5-table names %s, which is no register row" % gid))
+        for gid in sorted(set(register_discharges) - set(table_rows)):
+            f.append(Finding(M7PLAN, "register row %s has no 5-table row (the discharge pin)" % gid))
+        for gid in sorted(set(register_discharges) & set(table_rows)):
+            if table_rows[gid] != register_discharges[gid]:
+                f.append(
+                    Finding(
+                        M7PLAN,
+                        "%s's 5-table discharges %r and its register discharges %r disagree (the discharge pin)"
+                        % (gid, sorted(table_rows[gid]), sorted(register_discharges[gid])),
+                    )
+                )
 
     def locator_path(loc_):
         if loc_.startswith(("tool:", "evidence:")):

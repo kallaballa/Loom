@@ -13,6 +13,7 @@ two runs produce byte-identical output. Writes evidence/plan/m7-goals.txt.
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -372,28 +373,56 @@ def _manifest_entries_verify(root, rel):
 
 def _m6_register_all_green(root):
     """F-M7-4's hardened gate (the F-M6-3 repair, inherited and extended to
-    M6): the exit audit's M6 gate demands M6's committed register —
-    well-formed, all green — not merely a goal runner that observes green.
-    A stub runner with no register, or a register with a red or malformed
-    row, refuses the gate."""
+    M6), tightened by F-M7-6: the exit audit's M6 gate demands M6's
+    committed register — well-formed, all green, its ids unique, MG-shaped
+    and contiguous from MG-001, and *exactly the ids M6's own goal runner
+    declares* — not merely a goal runner that observes green. A stub
+    runner with no register, a register with a red or malformed row, a
+    fabricated one-row register, or a runner that declares no predicates
+    at all refuses the gate."""
     text = _read(root, "evidence/plan/m6-microgoals.tsv")
     if text is None:
         return False, (
             "M6's register (evidence/plan/m6-microgoals.tsv) is absent, and M7's exit requires M6's exit "
             "(the 1.1 plan's total dependency order)"
         )
-    rows = 0
+    ids = []
     for i, line in enumerate(text.splitlines()):
         if i == 0 or not line.strip():
             continue
         cols = line.split("\t")
-        rows += 1
         if len(cols) != 8 or cols[6] != "green":
             gid = cols[0] if cols else "?"
             return False, "M6's register is malformed or carries a non-green row (%s)" % gid
-    if rows == 0:
+        if not re.match(r"^MG-\d{3}$", cols[0]):
+            return False, "M6's register id %r is not MG-nnn (F-M7-6's shape demand)" % cols[0]
+        if cols[0] in ids:
+            return False, "M6's register carries a duplicate row (%s)" % cols[0]
+        ids.append(cols[0])
+    if not ids:
         return False, "M6's register carries no micro-goal rows"
-    return True, "M6's register is well-formed and all green"
+    if ids != ["MG-%03d" % n for n in range(1, len(ids) + 1)]:
+        return False, "M6's register ids are not contiguous MG-001..MG-%03d (F-M7-6's shape demand)" % len(ids)
+    # F-M7-6's predicate-set demand: the register's ids must be exactly the
+    # ids M6's own goal runner declares — a fabricated register that names
+    # goals the runner cannot observe (or omits goals it does) refuses the
+    # gate, so a stub cannot carry M6's exit on invented rows.
+    import importlib.util
+
+    path = Path(root) / "tools/m6goals.py"
+    if not path.exists():
+        return False, "M6's goal runner is absent, and M7's exit requires M6's exit (the total dependency order)"
+    spec = importlib.util.spec_from_file_location("m6goals_regcheck_%d" % abs(hash(str(path))), path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    predicates = getattr(mod, "PREDICATES", None)
+    if not predicates:
+        return False, "M6's goal runner declares no PREDICATES (a stub runner cannot carry M6's exit, F-M7-6)"
+    if set(predicates) != set(ids):
+        return False, (
+            "M6's register ids and M6's goal runner's predicate ids disagree (F-M7-6's predicate-set demand)"
+        )
+    return True, "M6's register is well-formed, all green, and exactly the goals M6's own runner declares"
 
 
 def _pred_mg016(root):

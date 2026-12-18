@@ -1,0 +1,20 @@
+loom-m7goals: live observation of the sixteen micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/Handlers.lean is absent
+MG-002 state=red RED-OBSERVED detail=theorem fail_propagates_and_resumes is not stated in Handlers.lean
+MG-003 state=red RED-OBSERVED detail=theorem for_is_yield_handler is not stated in Handlers.lean
+MG-004 state=red RED-OBSERVED detail=loomcore/Handlers.lean is absent
+MG-005 state=red RED-OBSERVED detail=theorem progress_core_g0 is not stated in Soundness.lean
+MG-006 state=red RED-OBSERVED detail=loomcore/Soundness.lean is absent
+MG-007 state=red RED-OBSERVED detail=loomcore/Soundness.lean is absent
+MG-008 state=red RED-OBSERVED detail=loomcore/Effects.lean is absent
+MG-009 state=red RED-OBSERVED detail=loomcore/Regions.lean is absent
+MG-010 state=red RED-OBSERVED detail=theorem unique_writable_holder is not stated in Regions.lean
+MG-011 state=red RED-OBSERVED detail=theorem region_escape_refused is not stated in Regions.lean
+MG-012 state=red RED-OBSERVED detail=theorem chew_protocol_correspondence is not stated in Handlers.lean
+MG-013 state=red RED-OBSERVED detail=theorem chew_requirements_checked is not stated in Handlers.lean
+MG-014 state=red RED-OBSERVED detail=loomcore/RedM7.lean is absent
+MG-015 state=green GREEN-OBSERVED detail=m7model green against the spec's 2.9, 4.1, 4.2, 6.3, 6.10 and 6.11, all six corpus inputs refused, deterministic
+MG-016 state=red RED-OBSERVED detail=14 of the fifteen implementation goals are still red
+
+summary: goals=16 red=15 green=1 state_mismatches=0

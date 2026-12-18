@@ -1,0 +1,26 @@
+loom-m7plan-determinism: the M7 plan gate set, deterministically reproduced
+
+m7planlint sha256: 98229980bdf509f33e175d82fa9d20ced673ff5d6e338285f97f0ca34b40178c
+m7plan_falsify sha256: 490e2a2b4f0e37cb7fe05e0c163536d0e694c38a298f1183c4c58d60cc9e219f
+m7goals sha256: 61fce6367ddf0d47dd84ea2978828a2cbbb2673ab16712b41d20cc62465d40f1
+m7model corpus sha256: 5c534bd539072cc0459b08da5cf4542fbc84c3265e82996c6d24f11b07c56eb3
+m7model dump sha256: a519f49ee90ed7dc5015a2782b0fede6e85d5c63175ca2735cedf09bee8c6d9d
+m7drill sha256: ca0adb7c3b126accf97b5f66acfa0addd771d4c3b970f5b53506246c6faebe1e
+
+OK   m7planlint runs 1..3 identical (cwd=project)
+OK   m7planlint from a foreign cwd identical modulo the root line — outputs differ only by the embedded root path
+OK   committed m7-gate-all.txt reproduced by a fresh run
+OK   m7plan_falsify runs 1..2 identical
+OK   committed m7-falsifiers.txt reproduced by a fresh run
+OK   m7goals runs 1..2 identical
+OK   committed m7-goals.txt reproduced by a fresh run
+OK   m7model corpus run 1..2 identical
+OK   committed m7-corpus.txt reproduced by a fresh run
+OK   m7model dump run 1..2 identical
+OK   committed m7-dump.txt reproduced by a fresh run
+OK   m7drill runs 1..2 identical
+OK   committed m7-drill.txt reproduced by a fresh run
+OK   m7 manifest regenerated and every pinned file verifies (sha256) — evidence/plan/m7-manifest.txt, 25 files
+
+manifest: 25 files hash-pinned in evidence/plan/m7-manifest.txt
+summary: checks=14 pass=14 fail=0

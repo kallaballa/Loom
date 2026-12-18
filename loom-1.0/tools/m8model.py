@@ -293,6 +293,48 @@ def bijection_findings(root, rows):
             "gates: the level column %r and the model's levels cell %r disagree (F-M8-8's pin)"
             % (spec_map, model_map)
         )
+    # F-M8-10's repair: the conversions re-derivation is two-sided on the
+    # shell cells themselves — every capability path a shell cell names
+    # must be carried by the registry (8.11's closure claim, the syntax
+    # loomlint's own conversions rule parses), and the probe that renamed
+    # a registry path away from the spec's shell cells with the whole M8
+    # gate green reddens the mirror now.
+    shell_caps = []
+    for line in spec.splitlines():
+        if not line.startswith("|"):
+            continue
+        for cell in line.split("|"):
+            m = re.match(r"^(?:comp|bin|proc) shell\(owner=[^,]+, cap=([^)]+)\)$", cell.strip())
+            if m:
+                shell_caps.append(m.group(1))
+    registry_paths = {r.split("\t")[0] for r in conv_rows}
+    unregistered = sorted(set(shell_caps) - registry_paths)
+    if unregistered:
+        f.append(
+            "conversions: shell capability paths %r are not carried by the registry "
+            "(8.11's closure, F-M8-10's pin)" % unregistered
+        )
+    # F-M8-11's repair: the 8.2 list's name column is pinned against the
+    # cap sections' own titles — a capability name drifted from its section
+    # (the probe renamed row 5 'addresses' to 'addressez' with the mirror
+    # green) reddens the bijection office now.
+    section_titles = {
+        int(num): _clean(title)
+        for num, _cap, title in re.findall(
+            r"^### 8\.(\d+) `cap (\d+)`: (.+)$", spec, re.M
+        )
+        for _ in [None]
+    }
+    list_names = {int(num): _clean(name) for num, name, _g in caps}
+    if sorted(section_titles) != list(range(3, 11)) or sorted(list_names) != list(range(1, 9)):
+        f.append("caps: the list rows or the cap sections are not numbered 1..8 (F-M8-11)")
+    for num, name in sorted(list_names.items()):
+        title = section_titles.get(num + 2)
+        if title is None or title != name:
+            f.append(
+                "caps: the list's row %d is %r but cap %d's section title is %r (F-M8-11's pin)"
+                % (num, name, num, title)
+            )
     return f
 
 

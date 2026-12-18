@@ -243,6 +243,25 @@ def bijection_findings():
         "g0": "A", "g1": "E", "g2": "A", "g3": "B", "g4": "A", "g5": "C", "g6": "C", "g7": "E",
     }:
         f.append("gates: the 8.1 level column is not the committed per-gate map (F-M8-8, re-derived)")
+    conv_rows_all = [l for l in read("evidence/conversions.tsv").splitlines()[1:] if l.strip()]
+    shell_caps = []
+    for line in spec.splitlines():
+        if not line.startswith("|"):
+            continue
+        for cell in line.split("|"):
+            m = re.match(r"^(?:comp|bin|proc) shell\(owner=[^,]+, cap=([^)]+)\)$", cell.strip())
+            if m:
+                shell_caps.append(m.group(1))
+    unregistered = sorted(set(shell_caps) - {r.split("\t")[0] for r in conv_rows_all})
+    if unregistered:
+        f.append("conversions: shell paths %r are not carried by the registry (F-M8-10, re-derived)" % unregistered)
+    titles = {int(num): _clean(title) for num, _c, title in re.findall(
+        r"^### 8\.(\d+) `cap (\d+)`: (.+)$", spec, re.M)}
+    names = {int(num): _clean(name) for num, name in re.findall(
+        r"^\|\s*(\d+)\s*\|([^|]+)\|\s*`g\d`\s*\|", spec, re.M)}
+    for num, name in sorted(names.items()):
+        if titles.get(num + 2) != name:
+            f.append("caps: list row %d and its cap section title disagree (F-M8-11, re-derived)" % num)
     return f
 
 
@@ -346,7 +365,7 @@ def main():
           closure_findings(rows) == [])
     check("the committed model agrees with the spec's own sentences",
           spec_findings(rows) == [])
-    check("the bijections and the per-gate level column are re-derived from scratch (F-M8-6/F-M8-8)",
+    check("the bijections, the shell closure and the name agreement are re-derived from scratch (F-M8-6/F-M8-8/F-M8-10/F-M8-11)",
           bijection_findings() == [])
     flat_plan = _clean(plan)
     check("the committed model's plan pins hold (the layer-8 sentence and the exit cell's bijection clause)",

@@ -886,6 +886,127 @@ class M8ExtensionAudit(unittest.TestCase):
         self.assertIn("summary: rules=6 pass=6 fail=0", outs[0])
 
 
+class M8ThirdAudit(unittest.TestCase):
+    """The third extension audit's committed arms (F-M8-9, F-M8-10,
+    F-M8-11): each hardening repair is observed red on the corruption that
+    exposed it and green on its positive control, so the checks cannot rot
+    into refusals that prove nothing."""
+
+    def test_a_comment_shaped_stub_does_not_satisfy_the_declaration_checks(self):
+        """F-M8-9's red arm: a `-- theorem ...` comment is not a theorem.
+        Before the repair the comment satisfied the presence check; now the
+        needle must be a line-anchored declaration."""
+        import m8goals
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "s"
+            (root / "loomcore").mkdir(parents=True)
+            (root / "loomcore/Gates.lean").write_text(
+                "-- theorem signature_is_the_key\n", encoding="utf-8"
+            )
+            self.assertFalse(
+                m8goals._declared(root, "loomcore/Gates.lean", "signature_is_the_key", ("theorem",)),
+                "a comment-shaped stub satisfied the line-anchored declaration check",
+            )
+            (root / "loomcore/Gates.lean").write_text(
+                "theorem signature_is_the_key : True := trivial\n", encoding="utf-8"
+            )
+            self.assertTrue(
+                m8goals._declared(root, "loomcore/Gates.lean", "signature_is_the_key", ("theorem",)),
+                "a real theorem line must satisfy the declaration check (the positive control)",
+            )
+
+    def test_a_comment_mention_of_gate_check_is_not_a_second_semantics(self):
+        """F-M8-9's other side: the one-gates-law reads only non-comment
+        lines, so a doc comment mentioning gate_check in a sibling file is
+        prose, not a second gates semantics — and a real second relation
+        is still refused."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "g", "goals", lambda t: t)
+            lc = root / "loomcore"
+            lc.mkdir()
+            (lc / "Gates.lean").write_text(
+                "def loomGatesDecidable : Nat := 0\ninductive loom_gate_check : Type\n",
+                encoding="utf-8",
+            )
+            (lc / "Init.lean").write_text(
+                "def loomInitDecidable : Nat := 0\n-- see gate_check for the gates office\n",
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m8goals_c", root / "tools/m8goals.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            ok, detail = mod._pred_mg004(root)
+            self.assertTrue(ok, "a comment mention of gate_check falsely reddened MG-004: %s" % detail)
+            (lc / "Init.lean").write_text(
+                "def loomInitDecidable : Nat := 0\ninductive loom_gate_check_two : Type\n",
+                encoding="utf-8",
+            )
+            ok, detail = mod._pred_mg004(root)
+            self.assertFalse(ok, "a real second gate_check was not refused")
+            self.assertIn("one-gates-law", detail)
+
+    def test_a_registry_path_renamed_away_from_the_shell_cells_reddens_the_mirror(self):
+        """F-M8-10's red arm: the conversions re-derivation is two-sided on
+        the shell cells — a registry path the spec's own shell cells name,
+        dropped from the registry, reddens the mirror."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "r", "goals", lambda t: t)
+            path = root / "evidence/conversions.tsv"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "socket\tkernel-tcp", "socketx\tkernel-tcp", 1
+                ),
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m8model_reg", root / "tools/m8model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("F-M8-10" in x for x in findings),
+                "the renamed registry path did not redden the mirror",
+            )
+
+    def test_a_list_name_drifted_from_its_cap_section_title_reddens_the_mirror(self):
+        """F-M8-11's red arm: a §8.2 capability name drifted from its cap
+        section's own title reddens the bijection office."""
+        import importlib.util
+
+        with tempfile.TemporaryDirectory() as td:
+            root = build_mutated_root(Path(td) / "n", "goals", lambda t: t)
+            path = root / "loom-1.0-spec.md"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "| 5 | addresses | `g4` |", "| 5 | addressez | `g4` |", 1
+                ),
+                encoding="utf-8",
+            )
+            spec = importlib.util.spec_from_file_location("m8model_name", root / "tools/m8model.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            findings = mod.run_gate(root)
+            self.assertTrue(
+                any("F-M8-11" in x for x in findings),
+                "the drifted list name did not redden the mirror",
+            )
+
+    def test_the_uncorrupted_mirror_stays_green(self):
+        """The positive control for F-M8-10 and F-M8-11: the committed set
+        passes the mirror's bijection office, so the refusals above are not
+        vacuous."""
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("m8model_pos", ROOT / "tools/m8model.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod.run_gate(ROOT), [])
+
+
 class M8Pipeline(unittest.TestCase):
     def test_falsifier_suite_exits_0_with_the_derived_count_all_red_and_surgical(self):
         """The expected count is derived (6 rule mutations plus the

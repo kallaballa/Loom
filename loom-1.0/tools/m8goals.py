@@ -122,6 +122,34 @@ def _source_has(root, rel, needle):
     return text is not None and needle in text
 
 
+def _declared(root, rel, name, kinds=("def", "theorem")):
+    """F-M8-9's repair: a declaration is a line-anchored statement, not a
+    substring — a comment carrying the theorem's name satisfies nothing,
+    and a doc comment mentioning gate_check is not a second semantics.
+    The needle must appear as `kind name` at a declaration position; the
+    one-gates-law's spread scan reads only non-comment lines."""
+    text = _read(root, rel)
+    if text is None:
+        return False
+    return re.search(
+        r"^\s*(?:private\s+)?(?:%s)\s+%s\b" % ("|".join(kinds), re.escape(name)),
+        text,
+        re.M,
+    ) is not None
+
+
+def _live_has(root, rel, needle):
+    """True when a non-comment line carries the needle (the one-gates-law's
+    spread arm): a `-- gate_check` doc mention in a sibling file is prose,
+    not a second semantics, and may not redden a legitimate implementation."""
+    text = _read(root, rel)
+    if text is None:
+        return False
+    return any(
+        needle in line for line in text.splitlines() if not line.strip().startswith("--")
+    )
+
+
 def _pred_mg001(root):
     if not (_loomcore(root) / "Gates.lean").exists():
         return False, "loomcore/Gates.lean is absent"
@@ -137,10 +165,9 @@ def _pred_mg001(root):
 
 
 def _pred_mg002(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem gates_refuse_their_named_object"):
+    if not _declared(root, "loomcore/Gates.lean", "gates_refuse_their_named_object", ("theorem",)):
         return False, "theorem gates_refuse_their_named_object is not stated in Gates.lean"
-    text = _read(root, "loomcore/RedM8.lean")
-    if text is None or "red_case_m8_obs_042" not in text:
+    if not _declared(root, "loomcore/RedM8.lean", "red_case_m8_obs_042"):
         return False, "the committed ninth-gate red case is absent from RedM8.lean"
     ok, detail = _lake_build(root)
     return ok, detail + ("; each gate refuses its named object and the refusal message names it, and the red case is committed" if ok else "")
@@ -150,9 +177,9 @@ def _pred_mg003(root):
     text = _read(root, "loomcore/Gates.lean")
     if text is None:
         return False, "loomcore/Gates.lean is absent"
-    for needle in ("theorem gates_closed_at_eight", "theorem send_sync_is_not_a_gate"):
-        if needle not in text:
-            return False, "%s is not stated in Gates.lean" % needle
+    for needle in ("gates_closed_at_eight", "send_sync_is_not_a_gate"):
+        if not _declared(root, "loomcore/Gates.lean", needle, ("theorem",)):
+            return False, "theorem %s is not stated in Gates.lean" % needle
     ok, detail = _lake_build(root)
     return ok, detail + ("; the gate identifiers are closed at g0..g7, a ninth gate does not exist, and Send/Sync is no gate" if ok else "")
 
@@ -168,16 +195,16 @@ def _pred_mg004(root):
         return False, "loomcore/Gates.lean is absent"
     if not init.exists():
         return False, "loomcore/Init.lean is absent"
-    if "Decidable" not in gates.read_text(encoding="utf-8"):
+    if not _live_has(root, "loomcore/Gates.lean", "Decidable"):
         return False, "Gates.lean states no Decidable instance"
-    if "Decidable" not in init.read_text(encoding="utf-8"):
+    if not _live_has(root, "loomcore/Init.lean", "Decidable"):
         return False, "Init.lean states no Decidable instance"
-    if "gate_check" not in gates.read_text(encoding="utf-8"):
+    if not _live_has(root, "loomcore/Gates.lean", "gate_check"):
         return False, "Gates.lean states no gate check relation (the one-gates-law has no object)"
     for p in sorted(lc.glob("*.lean")):
         if p.name == "Gates.lean":
             continue
-        if "gate_check" in p.read_text(encoding="utf-8"):
+        if _live_has(root, "loomcore/%s" % p.name, "gate_check"):
             return False, "a second gates semantics exists: %s states a gate check relation (the one-gates-law)" % p.name
     findings, _found = axiomlint.check(root)
     if findings:
@@ -186,7 +213,7 @@ def _pred_mg004(root):
 
 
 def _pred_mg005(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem signature_is_the_key"):
+    if not _declared(root, "loomcore/Gates.lean", "signature_is_the_key", ("theorem",)):
         return False, "theorem signature_is_the_key is not stated in Gates.lean"
     lines, detail = _dump_lines(root, {"slot"})
     if lines is None:
@@ -198,24 +225,23 @@ def _pred_mg005(root):
 
 
 def _pred_mg006(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem slot_fill_binds_at_level_E"):
+    if not _declared(root, "loomcore/Gates.lean", "slot_fill_binds_at_level_E", ("theorem",)):
         return False, "theorem slot_fill_binds_at_level_E is not stated in Gates.lean"
-    text = _read(root, "loomcore/RedM8.lean")
-    if text is None or "red_case_m8_obs_015" not in text:
+    if not _declared(root, "loomcore/RedM8.lean", "red_case_m8_obs_015"):
         return False, "the committed two-fills red case is absent from RedM8.lean"
     ok, detail = _lake_build(root)
     return ok, detail + ("; the fill is bound at level E, and the two-fills red case is committed" if ok else "")
 
 
 def _pred_mg007(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem filler_downward_dependence"):
+    if not _declared(root, "loomcore/Gates.lean", "filler_downward_dependence", ("theorem",)):
         return False, "theorem filler_downward_dependence is not stated in Gates.lean"
     ok, detail = _lake_build(root)
     return ok, detail + ("; a filler depends on stage-0 values and on no stage-1 value" if ok else "")
 
 
 def _pred_mg008(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem fill_change_changes_own_cache_key"):
+    if not _declared(root, "loomcore/Gates.lean", "fill_change_changes_own_cache_key", ("theorem",)):
         return False, "theorem fill_change_changes_own_cache_key is not stated in Gates.lean"
     ok, detail = _lake_build(root)
     return ok, detail + ("; a fill change changes the fill's cache key and never the key of a use" if ok else "")
@@ -225,11 +251,10 @@ def _pred_mg009(root):
     text = _read(root, "loomcore/Init.lean")
     if text is None:
         return False, "loomcore/Init.lean is absent"
-    for needle in ("theorem initializer_runs_once_before_main", "theorem initializer_may_not_emit"):
-        if needle not in text:
-            return False, "%s is not stated in Init.lean" % needle
-    red = _read(root, "loomcore/RedM8.lean")
-    if red is None or "red_case_m8_obs_040" not in red:
+    for needle in ("initializer_runs_once_before_main", "initializer_may_not_emit"):
+        if not _declared(root, "loomcore/Init.lean", needle, ("theorem",)):
+            return False, "theorem %s is not stated in Init.lean" % needle
+    if not _declared(root, "loomcore/RedM8.lean", "red_case_m8_obs_040"):
         return False, "the committed emitting-initializer red case is absent from RedM8.lean"
     lines, detail = _dump_lines(root, {"init"})
     if lines is None:
@@ -241,17 +266,16 @@ def _pred_mg009(root):
 
 
 def _pred_mg010(root):
-    if not _source_has(root, "loomcore/Init.lean", "theorem failing_initializer_aborts_named"):
+    if not _declared(root, "loomcore/Init.lean", "failing_initializer_aborts_named", ("theorem",)):
         return False, "theorem failing_initializer_aborts_named is not stated in Init.lean"
     ok, detail = _lake_build(root)
     return ok, detail + ("; a failing initializer aborts start before main and the abort names the initializer" if ok else "")
 
 
 def _pred_mg011(root):
-    text = _read(root, "loomcore/RedM8.lean")
-    if text is None:
+    if _read(root, "loomcore/RedM8.lean") is None:
         return False, "loomcore/RedM8.lean is absent"
-    missing = [i for i in RED_CASE_IDS if ("red_case_m8_obs_%s" % i) not in text]
+    missing = [i for i in RED_CASE_IDS if not _declared(root, "loomcore/RedM8.lean", "red_case_m8_obs_%s" % i)]
     if missing:
         return False, "RedM8.lean is missing the red cases for obs-%s" % ", ".join(missing)
     if not (_loomcore(root) / "FalsifiersM8.lean").exists():
@@ -261,7 +285,7 @@ def _pred_mg011(root):
 
 
 def _pred_mg012(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem caps_bijection_rederived"):
+    if not _declared(root, "loomcore/Gates.lean", "caps_bijection_rederived", ("theorem",)):
         return False, "theorem caps_bijection_rederived is not stated in Gates.lean"
     lines, detail = _dump_lines(root, {"caps"})
     if lines is None:
@@ -273,7 +297,7 @@ def _pred_mg012(root):
 
 
 def _pred_mg013(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem shell_paths_registered"):
+    if not _declared(root, "loomcore/Gates.lean", "shell_paths_registered", ("theorem",)):
         return False, "theorem shell_paths_registered is not stated in Gates.lean"
     lines, detail = _dump_lines(root, {"conversions"})
     if lines is None:
@@ -285,7 +309,7 @@ def _pred_mg013(root):
 
 
 def _pred_mg014(root):
-    if not _source_has(root, "loomcore/Gates.lean", "theorem caps_cross_exactly_one_gate"):
+    if not _declared(root, "loomcore/Gates.lean", "caps_cross_exactly_one_gate", ("theorem",)):
         return False, "theorem caps_cross_exactly_one_gate is not stated in Gates.lean"
     ok, detail = _lake_build(root)
     return ok, detail + ("; each capability crosses exactly one gate, and the two totals are checked by two rules and never by one" if ok else "")

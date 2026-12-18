@@ -312,6 +312,50 @@ committed red arm and a positive control:
   `g3`-level probe reddens the mirror (observed), the eight-rows demand,
   and the independent check re-derives the map from its own parser.
 
+- **F-M8-9 (comment-shaped stubs satisfied the declaration checks, real;
+  repaired).** The goal predicates matched theorem and red-case *names* as
+  substrings, so a `-- theorem signature_is_the_key` comment satisfied the
+  presence check: once the pinned Lean toolchain arrives, a well-building
+  `Gates.lean` carrying the committed names in comments could turn theorem
+  goals green with no theorem stated. **Repair:** every theorem and
+  red-case predicate is line-anchored now (`_declared`: the needle must
+  appear as `kind name` at a declaration position), and the one-gates-law's
+  spread scan reads only non-comment lines — in both directions: a comment
+  is not a theorem, and a doc comment mentioning `gate_check` in a sibling
+  file is prose, not a second semantics (a false refusal of a legitimate
+  implementation is the same weakness read from the other side). **Arms:**
+  the comment-stub probe (refused), the real-theorem-line probe (accepted),
+  the comment-mention probe (no false refusal), and the real-second-relation
+  probe (refused).
+- **F-M8-10 (the conversions re-derivation was one-sided on the shell
+  cells, real; repaired).** The mirror counted the registry's nine rows and
+  checked the registry against the model, but never compared the registry
+  against the spec's *own shell cells* — the probe renamed `socket` to
+  `socketx` in `evidence/conversions.tsv` and the whole M8 gate stayed
+  green, although §8.11's closure claim was violated on its face. **Repair:**
+  the bijection office parses the shell cells with loomlint's own cell
+  syntax (per table cell, `<epoch> shell(owner=<owner>, cap=<path>)`) and
+  refuses any shell path the registry does not carry; the witness re-runs
+  the mirror on every gate run, so the exit clause's "re-derived
+  mechanically" is two-sided on the registry itself. **Arms:** the
+  registry-rename probe reddens the mirror and the witness; the
+  independent check re-derives the closure from its own parser.
+- **F-M8-11 (the capabilities list's name column was unpinned, real;
+  repaired).** The bijection office counted list rows and cap sections and
+  checked the gates in order, but never compared a list row's *capability
+  name* with its cap section's own title — the probe renamed row 5
+  "addresses" to "addressez" in §8.2 with the mirror green, although the
+  list's claim ("the list is the set of `cap` sections") was violated by
+  name. **Repair:** each §8.2 row's name is pinned against its §8.3–§8.10
+  section title, per row, two-sided. **Arms:** the name-drift probe reddens
+  the mirror; the independent check re-derives the name agreement from its
+  own parser.
+
+The third extension audit's three findings (F-M8-9, F-M8-10, F-M8-11) were
+all found by probes run against the delivered set, verified real before they
+were recorded, and each repair was observed red on its own exposing probe
+before it was trusted green — the same law D-51 fixes for disciplines.
+
 No divergence arises between the ledger and the 1.1 plan's milestone table
 for M8 (the three rows agree exactly, in two artifacts), and `m8_anchors`
 pins the agreement symmetrically.
@@ -443,8 +487,9 @@ refused until its predicate passes.
   declined with reasons, each pin carrying its committed red arm and
   re-derived from scratch by the independent check. The second extension
   audit probed the delivered gate set itself with adversarial corruptions
-  and found three real weaknesses (F-M8-6, F-M8-7, F-M8-8), all repaired in
-  place in §4, each with its committed red arm and positive control, and each
+  and found three real weaknesses (F-M8-6, F-M8-7, F-M8-8), and the third
+  found three more (F-M8-9, F-M8-10, F-M8-11), all repaired in place in §4,
+  each with its committed red arm and positive control, and each
   re-derived from scratch by the independent check — a repair that cannot be
   observed red on the corruption that exposed it is not accepted, the same
   law D-51 fixes for disciplines.
@@ -492,9 +537,11 @@ make every red observable today, each corpus refusal pinned to the law it
 violates, and the two bijections of the exit cell are re-derived mechanically
 by the mirror now, against the spec's own tables and the committed registry —
 one-sided no longer, after F-M8-6's repair, with the witness re-running the
-re-derivation on every gate run after F-M8-7's, and the per-gate level
-column of §8.1's own table pinned and re-derived after F-M8-8's; the protocol
-is rehearsed
+re-derivation on every gate run after F-M8-7's, the per-gate level column of
+§8.1's own table pinned and re-derived after F-M8-8's, the shell cells closed
+against the registry after F-M8-10's, the list's name column pinned to its
+sections after F-M8-11's, and the declaration checks line-anchored after
+F-M8-9's so no comment ever stands in for a theorem; the protocol is rehearsed
 end to end by a ten-scenario drill that accepts the one correct transition
 and refuses all nine deviations; the exit audit is gated on M7's own exit —
 refusing today, because M7's register stands fifteen rows red — keeping the

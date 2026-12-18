@@ -1,0 +1,11 @@
+loom-m9plan-falsify: one committed mutation per m9planlint rule, one falsifier per green goal
+
+rule=m9_anchors mutation="repoint the M9 plan's first OBS-007 cite to the nonexistent OBS-099" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m9_goals mutation="point MG-002's test at the nonexistent tests/nonexistent.py" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m9_ordering mutation="repoint MG-005's corpus red at the nonexistent obs-020-nonexistent.tsv" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m9_scope mutation="corrupt MG-001's discharge to OBS-037, which is outside M9's five" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m9_witness mutation="flip MG-015's state to red while its live predicate is green" RED-OBSERVED verdict=FAIL locality=EXACT
+rule=m9_mutations mutation="rename the committed m9_scope mutation so no mutation names it" RED-OBSERVED verdict=FAIL locality=EXACT
+goal=MG-015 mutation="corrupt the committed model's injection gate cell to an added g8" RED-OBSERVED verdict=FAIL locality=EXACT
+
+summary: mutations=7 red_observed=7 not_observed=0 locality_exact=7 locality_violations=0

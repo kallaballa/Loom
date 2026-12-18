@@ -844,7 +844,7 @@ def rule_m7_witness(ctx):
     for rel, count in (
         ("evidence/plan/m1-manifest.txt", 10),
         ("evidence/plan/manifest.txt", 11),
-        ("evidence/plan/m2-manifest.txt", 28),
+        ("evidence/plan/m2-manifest.txt", 35),
         ("evidence/plan/m3-manifest.txt", 30),
         ("evidence/plan/m4-manifest.txt", 24),
         ("evidence/plan/m5-manifest.txt", 24),

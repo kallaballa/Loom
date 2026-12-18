@@ -1,0 +1,9 @@
+assumption: s1 same-toolchain-version s2 same-target s3 same-flags s4 same-path-normalization closure closed-ended growth fifth-requires-editing-d14 missing lint-error
+image: identity bit-identical status evergreen-invariant theorem conditional-on-closure scope main-image-not-unit
+atomic: sentence never-partially-evaluated window none
+injection: kind stage-distinction safety consumer-compile-time-type gate none-g8-rejected
+builds: count three discipline independent-bit-identical scope covers-llvm-codegen
+llvm: target ir tier extracted-not-verified trust-base v2 boundary never-past-level-e assumption pinned-toolchain
+page: unit fixed-size-btree-node storage pre-allocated write copy-on-write-single-step
+crash: half-written unrepresentable durability requires-pre-allocation publish allocates-nothing
+runtime: interfaces two scheduler handler-of-async allocator stage-0-parameter third none

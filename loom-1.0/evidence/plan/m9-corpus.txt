@@ -1,0 +1,9 @@
+loom-m9-corpus: one committed falsifier input per discharged OBS row
+
+corpus=obs-007-fifth-assumption.tsv REFUSED verdict=FAIL law=assumption-set-closed-ended
+corpus=obs-020-trust-gate-g8.tsv REFUSED verdict=FAIL law=injected-values-are-stage-distinctions
+corpus=obs-048-flag-drift.tsv REFUSED verdict=FAIL law=same-tuple-same-bytes
+corpus=obs-054-allocating-write.tsv REFUSED verdict=FAIL law=page-write-allocates-nothing
+corpus=obs-056-codegen-drift.tsv REFUSED verdict=FAIL law=llvm-codegen-tuple-deterministic
+
+summary: inputs=5 refused=5 accepted=0

@@ -1,0 +1,20 @@
+loom-m9goals: live observation of the sixteen micro-goal predicates
+
+MG-001 state=red RED-OBSERVED detail=loomcore/Assumptions.lean is absent
+MG-002 state=red RED-OBSERVED detail=assumption_set_closed is not stated in Assumptions.lean
+MG-003 state=red RED-OBSERVED detail=loomcore/Assumptions.lean is absent
+MG-004 state=red RED-OBSERVED detail=loomcore/Assumptions.lean is absent
+MG-005 state=red RED-OBSERVED detail=tests/image_atomicity.py is absent
+MG-006 state=red RED-OBSERVED detail=tests/image_atomicity.py is absent
+MG-007 state=red RED-OBSERVED detail=tests/image_determinism.py is absent
+MG-008 state=red RED-OBSERVED detail=tests/llvm_codegen_determinism.py is absent
+MG-009 state=red RED-OBSERVED detail=tests/persistence.py is absent
+MG-010 state=red RED-OBSERVED detail=tests/persistence.py is absent
+MG-011 state=red RED-OBSERVED detail=tests/image_atomicity.py is absent
+MG-012 state=red RED-OBSERVED detail=loomcore/RedM9.lean is absent
+MG-013 state=red RED-OBSERVED detail=tests/persistence.py is absent
+MG-014 state=red RED-OBSERVED detail=tests/image_atomicity.py is absent
+MG-015 state=green GREEN-OBSERVED detail=m9model green against the spec's 2, 2.1, 2.2, 2.3, 3, 3.1, 3.2, 5.8 and 7, all five corpus inputs refused, deterministic
+MG-016 state=red RED-OBSERVED detail=14 of the fifteen implementation goals are still red
+
+summary: goals=16 red=15 green=1 state_mismatches=0
